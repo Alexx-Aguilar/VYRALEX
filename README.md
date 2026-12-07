@@ -1,0 +1,76 @@
+# VYRALEX — Business Growth & Intelligence
+
+Plataforma web empresarial para centralizar el recorrido comercial: campaña → prospecto → seguimiento → oportunidad → venta → atención al cliente → análisis.
+
+## Estado del primer avance
+
+Implementación inicial en desarrollo, alineada con el alcance académico confirmado:
+
+- estructura monorepo con frontend React/Vite y API Node.js/Express;
+- esquema SQL inicial y datos de demostración para PostgreSQL;
+- autenticación JWT con bcrypt, roles y protección de rutas;
+- endpoints para campañas, prospectos, clientes y oportunidades;
+- pantalla base, inicio de sesión y panel protegido;
+- endpoint de salud para comprobar la conexión con PostgreSQL;
+- prueba automatizada inicial del endpoint de salud.
+
+No se consideran terminados todavía: ventas completas, integración BCCR, agentes de IA, automatizaciones n8n, dashboards avanzados y despliegue.
+
+## Tecnologías
+
+- React, Vite, JavaScript y React Router
+- Node.js y Express
+- PostgreSQL
+- JWT, bcrypt y Zod
+- Jest y Supertest
+- Git y GitHub
+
+## Requisitos
+
+- Node.js LTS y npm
+- PostgreSQL instalado y ejecutándose
+- Git
+
+## Instalación
+
+Desde la carpeta raíz del repositorio:
+
+```powershell
+npm install
+Copy-Item .env.example .env
+```
+
+Edita `.env` únicamente en tu equipo y completa `DATABASE_URL` y `JWT_SECRET`. No publiques ese archivo.
+
+## Base de datos local
+
+Crea una base de datos local llamada `vyralex_dev` y ejecuta, en este orden, desde `psql` o una herramienta compatible:
+
+```sql
+-- database/01_schema.sql
+-- database/02_seed.sql
+```
+
+Los datos del seed son únicamente de demostración. Cambia cualquier credencial antes de usar el sistema con información real.
+
+## Ejecución
+
+```powershell
+npm run dev
+```
+
+- Frontend: `http://localhost:5173`
+- API: `http://localhost:3000`
+- Salud de API: `http://localhost:3000/api/health`
+
+## Pruebas
+
+```powershell
+npm test
+```
+
+La prueba de salud utiliza un mock de base de datos para validar la API sin modificar datos.
+
+## Seguridad y alcance
+
+Las variables sensibles se mantienen fuera de Git mediante `.gitignore`. La API valida entradas, limita solicitudes, verifica JWT y aplica permisos por rol. Antes de publicar el primer avance se deben ejecutar las comprobaciones locales de instalación, base de datos, frontend, backend y pruebas.

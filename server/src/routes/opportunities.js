@@ -1,0 +1,45 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { query } from '../config/db.js';
+import { authenticate, allowRoles } from '../middlewares/auth.js';
+
+const router = Router();
+const opportunitySchema = z.object({
+  prospectoId: z.number().int().positive().optional(),
+  clienteId: z.number().int().positive().optional(),
+  etapaId: z.number().int().positive(),
+  montoEstimado: z.number().nonnegative().default(0),
+  proximoSeguimiento: z.string().date().optional()
+}).refine((data) => data.prospectoId || data.clienteId, { message: 'Debe proporcionar prospecto o cliente' });
+
+router.use(authenticate);
+
+router.get('/', allowRoles('Administrador', 'Marketing', 'Ventas', 'Gerencia'), async (req, res, next) => {
+  try {
+    const result = await query('SELECT o.*, e.nombre AS etapa FROM oportunidades o JOIN etapas_comerciales e ON e.id = o.etapa_id WHERE o.empresa_id = $1 ORDER BY o.id DESC', [req.user.empresaId]);
+    res.json({ ok: true, data: result.rows });
+  } catch (error) { next(error); }
+});
+
+router.post('/', allowRoles('Administrador', 'Ventas'), async (req, res, next) => {
+  try {
+    const parsed = opportunitySchema.safeParse(req.body);
+    if (!parsed.success) return res.status(422).json({ ok: false, code: 'VALIDATION_ERROR', message: 'Datos de oportunidad inválidos' });
+    const o = parsed.data;
+    const result = await query('INSERT INTO oportunidades (empresa_id, prospecto_id, cliente_id, etapa_id, responsable_id, monto_estimado, proximo_seguimiento) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *', [req.user.empresaId, o.prospectoId || null, o.clienteId || null, o.etapaId, req.user.sub, o.montoEstimado, o.proximoSeguimiento || null]);
+    res.status(201).json({ ok: true, data: result.rows[0] });
+  } catch (error) { next(error); }
+});
+
+router.patch('/:id/etapa', allowRoles('Administrador', 'Ventas'), async (req, res, next) => {
+  try {
+    const parsed = z.object({ etapaId: z.number().int().positive() }).safeParse(req.body);
+    if (!parsed.success) return res.status(422).json({ ok: false, code: 'VALIDATION_ERROR', message: 'Etapa inválida' });
+    const result = await query('UPDATE oportunidades SET etapa_id = $1 WHERE id = $2 AND empresa_id = $3 RETURNING *', [parsed.data.etapaId, req.params.id, req.user.empresaId]);
+    if (!result.rowCount) return res.status(404).json({ ok: false, code: 'NOT_FOUND', message: 'Oportunidad no encontrada' });
+    res.json({ ok: true, data: result.rows[0] });
+  } catch (error) { next(error); }
+});
+
+export default router;
+

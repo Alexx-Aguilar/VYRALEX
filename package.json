@@ -1,0 +1,16 @@
+{
+  "name": "vyralex",
+  "private": true,
+  "version": "0.1.0",
+  "description": "VYRALEX - Business Growth & Intelligence",
+  "workspaces": ["client", "server"],
+  "scripts": {
+    "dev": "concurrently \"npm run dev --workspace server\" \"npm run dev --workspace client\"",
+    "test": "npm run test --workspace server",
+    "build": "npm run build --workspace client"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
+
