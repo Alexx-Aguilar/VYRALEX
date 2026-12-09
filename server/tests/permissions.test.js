@@ -32,4 +32,12 @@ describe('role authorization', () => {
     expect(response.status).toBe(200);
     expect(response.body.data).toHaveLength(1);
   });
+
+  test('allows sales to advance an opportunity stage', async () => {
+    verifyMock.mockReturnValue({ sub: 2, role: 'Ventas', empresaId: 1, name: 'Ventas Demo' });
+    queryMock.mockResolvedValue({ rowCount: 1, rows: [{ id: 4, etapa_id: 2 }] });
+    const response = await request(createApp()).patch('/api/oportunidades/4/etapa').set('Authorization', 'Bearer valid-token').send({ etapaId: 2 });
+    expect(response.status).toBe(200);
+    expect(response.body.data.etapa_id).toBe(2);
+  });
 });

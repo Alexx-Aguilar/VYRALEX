@@ -42,6 +42,9 @@ th { color: #53e0dc; font-weight: 600; }
 td { color: #d8d1ff; }
 .table-action { padding: .4rem .65rem; color: #ffb4c1; background: transparent; border: 1px solid #8a4057; border-radius: 8px; cursor: pointer; }
 .table-action:hover { color: #fff; background: #8a4057; }
+.table-action.advance { color: #b8f7ed; border-color: #267b78; }
+.table-action.advance:hover { background: #267b78; }
+.row-actions { display: flex; gap: .4rem; }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
 @media (max-width: 900px) { .dashboard-layout { grid-template-columns: 1fr; } .sidebar { display: flex; gap: .4rem; overflow-x: auto; align-items: center; } .sidebar .eyebrow { min-width: max-content; } .nav-item { min-width: max-content; width: auto; } .resource-form { grid-template-columns: repeat(2, minmax(140px, 1fr)); } }
 @media (max-width: 560px) { .topbar, .user-menu { align-items: flex-start; flex-direction: column; } .resource-form { grid-template-columns: 1fr; } .dashboard { padding: .5rem; } }
