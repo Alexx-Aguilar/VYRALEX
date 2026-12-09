@@ -1,0 +1,52 @@
+import request from 'supertest';
+import { jest, describe, test, expect, beforeEach } from '@jest/globals';
+
+process.env.DATABASE_URL = 'postgresql://test:test@localhost:5432/test';
+process.env.JWT_SECRET = 'test-secret';
+
+const queryMock = jest.fn();
+const compareMock = jest.fn();
+const signMock = jest.fn();
+
+jest.unstable_mockModule('../src/config/db.js', () => ({ query: queryMock }));
+jest.unstable_mockModule('bcryptjs', () => ({ default: { compare: compareMock } }));
+jest.unstable_mockModule('jsonwebtoken', () => ({ default: { sign: signMock, verify: jest.fn() } }));
+
+const { createApp } = await import('../src/app.js');
+
+describe('authentication endpoint', () => {
+  beforeEach(() => {
+    queryMock.mockReset();
+    compareMock.mockReset();
+    signMock.mockReset();
+  });
+
+  test('rejects an invalid request body', async () => {
+    const response = await request(createApp()).post('/api/auth/login').send({ email: 'not-an-email', password: 'short' });
+    expect(response.status).toBe(422);
+    expect(response.body.code).toBe('VALIDATION_ERROR');
+  });
+
+  test('returns a JWT for valid credentials', async () => {
+    queryMock.mockResolvedValue({ rows: [{ id: 1, nombre: 'Demo', email: 'demo@example.com', password_hash: 'hash', empresa_id: 1, rol: 'Administrador' }] });
+    compareMock.mockResolvedValue(true);
+    signMock.mockReturnValue('test-token');
+
+    const response = await request(createApp()).post('/api/auth/login').send({ email: 'demo@example.com', password: 'password' });
+
+    expect(response.status).toBe(200);
+    expect(response.body.token).toBe('test-token');
+    expect(response.body.user.role).toBe('Administrador');
+    expect(signMock).toHaveBeenCalled();
+  });
+
+  test('rejects incorrect credentials', async () => {
+    queryMock.mockResolvedValue({ rows: [{ id: 1, password_hash: 'hash', empresa_id: 1, rol: 'Administrador' }] });
+    compareMock.mockResolvedValue(false);
+
+    const response = await request(createApp()).post('/api/auth/login').send({ email: 'demo@example.com', password: 'wrongpass' });
+
+    expect(response.status).toBe(401);
+    expect(response.body.code).toBe('INVALID_CREDENTIALS');
+  });
+});
