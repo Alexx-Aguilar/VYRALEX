@@ -39,8 +39,8 @@ router.post('/:code/ejecutar', async (req, res, next) => {
   if (!parsed.success) return res.status(422).json({ ok: false, code: 'VALIDATION_ERROR', message: 'Describe un contexto de al menos 10 caracteres' });
   try {
     const started = Date.now();
-    const output = await runAgentProvider({ agent, input: parsed.data.input, user: req.user });
-    const result = await query('INSERT INTO ejecuciones_agentes_ia (agente_codigo, usuario_id, entrada_resumida, salida_json, estado, duracion_ms) VALUES ($1,$2,$3,$4::jsonb,$5,$6) RETURNING id, agente_codigo, entrada_resumida, salida_json, estado, duracion_ms, creado_en', [agent.code, req.user.sub, parsed.data.input, JSON.stringify(output), 'borrador', Date.now() - started]);
+    const providerResult = await runAgentProvider({ agent, input: parsed.data.input, user: req.user });
+    const result = await query('INSERT INTO ejecuciones_agentes_ia (agente_codigo, usuario_id, entrada_resumida, salida_json, estado, duracion_ms, tokens) VALUES ($1,$2,$3,$4::jsonb,$5,$6,$7) RETURNING id, agente_codigo, entrada_resumida, salida_json, estado, duracion_ms, tokens, creado_en', [agent.code, req.user.sub, parsed.data.input, JSON.stringify(providerResult.output), 'borrador', Date.now() - started, providerResult.tokens]);
     res.status(201).json({ ok: true, data: result.rows[0] });
   } catch (error) {
     if (error instanceof AiProviderConfigurationError) return res.status(503).json({ ok: false, code: error.code, message: error.message });
