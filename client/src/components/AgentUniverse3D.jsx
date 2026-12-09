@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Float, Sparkles } from '@react-three/drei';
 
 const palettes = ['#a988ff', '#53e0dc', '#c4b2ff', '#8b6cff', '#d9d0ff', '#43cbd0', '#e9e1ff', '#6ed8d3'];
@@ -29,6 +29,16 @@ function AgentNode({ agent, index, selected, onSelect }) {
   return <group ref={ref} position={positions[index]} onClick={(event) => { event.stopPropagation(); onSelect(agent); }} onPointerOver={() => { document.body.style.cursor = 'pointer'; }} onPointerOut={() => { document.body.style.cursor = 'default'; }}><Float speed={1.2 + index * .08} floatIntensity={selected ? .3 : .12}><AgentShape index={index} color={color} selected={selected} /></Float><pointLight color={color} intensity={selected ? 1.2 : .22} distance={2} /></group>;
 }
 
+function CameraFocus({ selected }) {
+  const { camera } = useThree();
+  useFrame(() => {
+    const target = selected ? 7.25 : 9;
+    camera.position.z += (target - camera.position.z) * .045;
+    camera.lookAt(0, 0, 0);
+  });
+  return null;
+}
+
 export default function AgentUniverse3D({ agents, selected, onSelect }) {
-  return <div className="agent-universe-3d" aria-label="Universo tridimensional de agentes VYRALEX"><Canvas dpr={[1, 1.6]} camera={{ position: [0, 0, 9], fov: 42 }} gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}><ambientLight intensity={.65} /><pointLight position={[0, 3, 5]} color="#d8caff" intensity={4} /><pointLight position={[-4, -2, 2]} color="#53e0dc" intensity={3} /><Sparkles count={80} scale={[7, 4.5, 2]} size={1.8} speed={.22} color="#c4b2ff" />{agents.map((agent, index) => <AgentNode key={agent.code} agent={agent} index={index} selected={selected === agent.code} onSelect={onSelect} />)}</Canvas><div className="universe-orbit orbit-a" /><div className="universe-orbit orbit-b" /></div>;
+  return <div className="agent-universe-3d" aria-label="Universo tridimensional de agentes VYRALEX"><Canvas dpr={[1, 1.6]} camera={{ position: [0, 0, 9], fov: 42 }} gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}><CameraFocus selected={selected} /><ambientLight intensity={.65} /><pointLight position={[0, 3, 5]} color="#d8caff" intensity={4} /><pointLight position={[-4, -2, 2]} color="#53e0dc" intensity={3} /><Sparkles count={80} scale={[7, 4.5, 2]} size={1.8} speed={.22} color="#c4b2ff" />{agents.map((agent, index) => <AgentNode key={agent.code} agent={agent} index={index} selected={selected === agent.code} onSelect={onSelect} />)}</Canvas><div className="universe-orbit orbit-a" /><div className="universe-orbit orbit-b" /></div>;
 }
