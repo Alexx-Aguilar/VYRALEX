@@ -5,6 +5,10 @@ import './styles.css';
 
 const API_URL = 'http://localhost:3000/api';
 
+function VyralexCore() {
+  return <div className="core-visual" aria-label="VYRALEX Core visual"><div className="core-glow" /><div className="core-crystal"><span /><span /><span /></div><div className="core-ring ring-one" /><div className="core-ring ring-two" /></div>;
+}
+
 async function apiRequest(path, options = {}) {
   const token = localStorage.getItem('vyralex_token');
   const response = await fetch(`${API_URL}${path}`, {
@@ -17,7 +21,7 @@ async function apiRequest(path, options = {}) {
 }
 
 function Home() {
-  return <main className="shell"><section className="hero"><p className="eyebrow">BUSINESS GROWTH & INTELLIGENCE</p><h1>VYRALEX</h1><p className="lead">Conecta. Impulsa. Transforma.</p><p className="muted">Growth Command Center para organizar el recorrido comercial.</p><div className="actions"><Link className="button" to="/login">Iniciar sesión</Link><Link className="button secondary" to="/health">Comprobar API</Link></div></section></main>;
+  return <main className="shell home-shell"><section className="hero"><div className="hero-copy"><p className="eyebrow">LUXURY DIGITAL EXPERIENCE</p><h1>VYRALEX</h1><p className="lead">Conecta. Impulsa. Transforma.</p><p className="muted">Growth Command Center para organizar el recorrido comercial con inteligencia, precisión y una experiencia empresarial de nueva generación.</p><div className="actions"><Link className="button" to="/login">Iniciar sesión</Link><Link className="button secondary" to="/health">Comprobar API</Link></div><div className="trust-row"><span>◈ Datos conectados</span><span>◈ Seguridad por roles</span><span>◈ Diseño responsive</span></div></div><VyralexCore /></section></main>;
 }
 
 function Login() {
