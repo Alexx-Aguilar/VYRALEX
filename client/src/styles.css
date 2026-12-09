@@ -71,9 +71,14 @@ td { color: #d8d1ff; }
 .table-action.advance { color: #b8f7ed; border-color: #267b78; }
 .table-action.advance:hover { background: #267b78; }
 .row-actions { display: flex; gap: .4rem; }
+.dynamic-dock { position: fixed; left: 50%; bottom: 1.25rem; z-index: 10; display: flex; gap: .35rem; transform: translateX(-50%); padding: .55rem; border: 1px solid #8062df88; border-radius: 22px; background: #0c0a19e8; box-shadow: 0 16px 50px #000b, 0 0 28px #6e4bdb33; backdrop-filter: blur(18px); }
+.dock-item { display: flex; align-items: center; gap: .45rem; min-width: 46px; padding: .6rem .72rem; color: #aaa8be; background: transparent; border: 1px solid transparent; border-radius: 14px; cursor: pointer; transition: transform .22s ease, color .22s ease, background .22s ease, box-shadow .22s ease; }
+.dock-item:hover, .dock-item.active { color: #fff; background: linear-gradient(135deg, #6e4bdb, #3d2a83); border-color: #a988ff99; box-shadow: 0 8px 24px #6e4bdb66; transform: translateY(-5px) scale(1.04); }
+.dock-icon { display: grid; place-items: center; width: 1.15rem; height: 1.15rem; color: #53e0dc; font-size: 1.15rem; }
+.dock-label { font-size: .75rem; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
 @media (max-width: 900px) { .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dashboard-layout { grid-template-columns: 1fr; } .sidebar { display: flex; gap: .4rem; overflow-x: auto; align-items: center; } .sidebar .eyebrow { min-width: max-content; } .nav-item { min-width: max-content; width: auto; } .resource-form { grid-template-columns: repeat(2, minmax(140px, 1fr)); } }
-@media (max-width: 560px) { .topbar, .user-menu { align-items: flex-start; flex-direction: column; } .resource-form { grid-template-columns: 1fr; } .dashboard { padding: .5rem; } }
+@media (max-width: 560px) { .topbar, .user-menu { align-items: flex-start; flex-direction: column; } .resource-form { grid-template-columns: 1fr; } .dashboard { padding: .5rem; } .dynamic-dock { right: .5rem; bottom: .5rem; left: .5rem; justify-content: space-around; transform: none; } .dock-item { flex: 1; justify-content: center; padding: .65rem .35rem; } .dock-label { display: none; } }
 @media (max-width: 760px) { .hero { grid-template-columns: 1fr; min-height: auto; padding: 2rem; } .core-visual { width: min(100%, 300px); margin-top: 1rem; } .trust-row { margin-top: 1.5rem; } }
 @media (prefers-reduced-motion: reduce) { .core-visual, .core-glow, .core-crystal, .core-ring { animation: none !important; transition: none !important; } }
 
