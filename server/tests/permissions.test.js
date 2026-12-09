@@ -75,4 +75,21 @@ describe('role authorization', () => {
     expect(response.status).toBe(200);
     expect(response.body.data.estado).toBe('aprobada');
   });
+
+  test('allows sales to register a sale for its company', async () => {
+    verifyMock.mockReturnValue({ sub: 2, role: 'Ventas', empresaId: 1, name: 'Ventas Demo' });
+    queryMock.mockResolvedValue({ rowCount: 1, rows: [{ id: 12, oportunidad_id: 4, monto: '50000', moneda: 'CRC' }] });
+    const response = await request(createApp()).post('/api/ventas').set('Authorization', 'Bearer valid-token').send({ oportunidadId: 4, monto: 50000, moneda: 'CRC' });
+    expect(response.status).toBe(201);
+    expect(response.body.data.moneda).toBe('CRC');
+  });
+
+  test('does not simulate BCCR when credentials are absent', async () => {
+    verifyMock.mockReturnValue({ sub: 2, role: 'Ventas', empresaId: 1, name: 'Ventas Demo' });
+    delete process.env.BCCR_EMAIL;
+    delete process.env.BCCR_TOKEN;
+    const response = await request(createApp()).get('/api/bccr/tipo-cambio?fecha=2026-12-08').set('Authorization', 'Bearer valid-token');
+    expect(response.status).toBe(503);
+    expect(response.body.code).toBe('BCCR_NOT_CONFIGURED');
+  });
 });
