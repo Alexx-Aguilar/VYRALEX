@@ -92,4 +92,12 @@ describe('role authorization', () => {
     expect(response.status).toBe(503);
     expect(response.body.code).toBe('BCCR_NOT_CONFIGURED');
   });
+
+  test('does not simulate an agent when the AI provider is absent', async () => {
+    verifyMock.mockReturnValue({ sub: 1, role: 'Marketing', empresaId: 1, name: 'Marketing Demo' });
+    delete process.env.AI_PROVIDER_URL;
+    const response = await request(createApp()).post('/api/agentes/AG-01/ejecutar').set('Authorization', 'Bearer valid-token').send({ input: 'Analiza el rendimiento de una campaña digital.' });
+    expect(response.status).toBe(503);
+    expect(response.body.code).toBe('AI_PROVIDER_NOT_CONFIGURED');
+  });
 });

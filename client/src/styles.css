@@ -87,6 +87,10 @@ td { color: #d8d1ff; }
 .agent-status { color: #53e0dc; }
 .agent-card h3 { margin: .75rem 0 .4rem; font-size: 1.05rem; }
 .agent-card p { min-height: 3.5rem; color: #aaa8be; font-size: .82rem; line-height: 1.45; }
+.agent-card .table-action { margin-top: .8rem; }
+.agent-console { display: grid; gap: .9rem; margin-top: 1.5rem; padding: 1.25rem; border: 1px solid #6e4bdb; border-radius: 16px; background: linear-gradient(135deg, #20164dcc, #0c0a18ee); box-shadow: 0 18px 50px #0008; }
+.agent-console h3 { margin: .25rem 0; }
+.agent-console textarea { min-height: 7rem; resize: vertical; padding: .85rem; color: #f7f4ff; border: 1px solid #4a3b87; border-radius: 10px; background: #080711; font: inherit; }
 .agent-meta { align-items: end; color: #8d86ad; }
 .agent-glyph { position: relative; display: grid; place-items: center; width: 84px; height: 84px; margin: .8rem auto .4rem; color: #a988ff; filter: drop-shadow(0 0 14px #6e4bdb88); }
 .agent-glyph span { position: absolute; display: block; border: 1px solid currentColor; }

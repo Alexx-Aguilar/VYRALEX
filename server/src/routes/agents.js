@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import { authenticate } from '../middlewares/auth.js';
 import { query } from '../config/db.js';
+import { z } from 'zod';
+import { runAgentProvider, AiProviderConfigurationError } from '../services/aiProvider.js';
 
 const router = Router();
 
@@ -27,6 +29,23 @@ router.get('/ejecuciones', async (req, res, next) => {
     const result = await query('SELECT id, agente_codigo, usuario_id, entrada_resumida, salida_json, estado, duracion_ms, tokens, error_mensaje, creado_en, revisado_en FROM ejecuciones_agentes_ia WHERE usuario_id = $1 OR $2 = ANY(ARRAY[\'Administrador\', \'Gerencia\']) ORDER BY creado_en DESC', [req.user.sub, req.user.role]);
     res.json({ ok: true, data: result.rows });
   } catch (error) { next(error); }
+});
+
+router.post('/:code/ejecutar', async (req, res, next) => {
+  const agent = agents.find((item) => item.code.toLowerCase() === req.params.code.toLowerCase());
+  if (!agent) return res.status(404).json({ ok: false, code: 'AGENT_NOT_FOUND', message: 'Agente no encontrado' });
+  if (!agent.roles.includes(req.user.role)) return res.status(403).json({ ok: false, code: 'FORBIDDEN', message: 'El rol no tiene acceso a este agente' });
+  const parsed = z.object({ input: z.string().trim().min(10).max(4000) }).safeParse(req.body);
+  if (!parsed.success) return res.status(422).json({ ok: false, code: 'VALIDATION_ERROR', message: 'Describe un contexto de al menos 10 caracteres' });
+  try {
+    const started = Date.now();
+    const output = await runAgentProvider({ agent, input: parsed.data.input, user: req.user });
+    const result = await query('INSERT INTO ejecuciones_agentes_ia (agente_codigo, usuario_id, entrada_resumida, salida_json, estado, duracion_ms) VALUES ($1,$2,$3,$4::jsonb,$5,$6) RETURNING id, agente_codigo, entrada_resumida, salida_json, estado, duracion_ms, creado_en', [agent.code, req.user.sub, parsed.data.input, JSON.stringify(output), 'borrador', Date.now() - started]);
+    res.status(201).json({ ok: true, data: result.rows[0] });
+  } catch (error) {
+    if (error instanceof AiProviderConfigurationError) return res.status(503).json({ ok: false, code: error.code, message: error.message });
+    next(error);
+  }
 });
 
 router.patch('/ejecuciones/:id', async (req, res, next) => {
