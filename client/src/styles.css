@@ -24,6 +24,11 @@ input:focus { outline: 3px solid #53e0dc; outline-offset: 2px; }
 .user-menu { display: flex; align-items: center; gap: 1rem; color: #c4b2ff; }
 .user-menu .button { margin-top: 0; }
 .dashboard-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 1rem; max-width: 1440px; margin: 0 auto; }
+.summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; max-width: 1440px; margin: 0 auto 1rem; }
+.metric-card { padding: 1.25rem; border: 1px solid #342b67; border-radius: 16px; background: linear-gradient(145deg, #191433, #111022d9); box-shadow: 0 12px 35px #0005; }
+.metric-card span, .metric-card small { display: block; color: #aaa8be; }
+.metric-card strong { display: block; margin: .4rem 0; color: #fff; font-size: clamp(1.8rem, 4vw, 2.7rem); }
+.metric-card small { color: #53e0dc; font-size: .78rem; }
 .sidebar { padding: 1.25rem; border: 1px solid #342b67; border-radius: 18px; background: #111022d9; }
 .sidebar .eyebrow { margin-top: 0; }
 .nav-item { display: block; width: 100%; margin: .35rem 0; padding: .75rem 1rem; color: #d8d1ff; text-align: left; background: transparent; border: 1px solid transparent; border-radius: 10px; cursor: pointer; }
@@ -46,6 +51,6 @@ td { color: #d8d1ff; }
 .table-action.advance:hover { background: #267b78; }
 .row-actions { display: flex; gap: .4rem; }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
-@media (max-width: 900px) { .dashboard-layout { grid-template-columns: 1fr; } .sidebar { display: flex; gap: .4rem; overflow-x: auto; align-items: center; } .sidebar .eyebrow { min-width: max-content; } .nav-item { min-width: max-content; width: auto; } .resource-form { grid-template-columns: repeat(2, minmax(140px, 1fr)); } }
+@media (max-width: 900px) { .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dashboard-layout { grid-template-columns: 1fr; } .sidebar { display: flex; gap: .4rem; overflow-x: auto; align-items: center; } .sidebar .eyebrow { min-width: max-content; } .nav-item { min-width: max-content; width: auto; } .resource-form { grid-template-columns: repeat(2, minmax(140px, 1fr)); } }
 @media (max-width: 560px) { .topbar, .user-menu { align-items: flex-start; flex-direction: column; } .resource-form { grid-template-columns: 1fr; } .dashboard { padding: .5rem; } }
 

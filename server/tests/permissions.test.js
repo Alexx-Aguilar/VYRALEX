@@ -40,4 +40,17 @@ describe('role authorization', () => {
     expect(response.status).toBe(200);
     expect(response.body.data.etapa_id).toBe(2);
   });
+
+  test('returns dashboard summary for an authorized role', async () => {
+    verifyMock.mockReturnValue({ sub: 1, role: 'Gerencia', empresaId: 1, name: 'Gerencia Demo' });
+    queryMock
+      .mockResolvedValueOnce({ rows: [{ total: 2 }] })
+      .mockResolvedValueOnce({ rows: [{ total: 5 }] })
+      .mockResolvedValueOnce({ rows: [{ total: 3 }] })
+      .mockResolvedValueOnce({ rows: [{ total: 4 }] })
+      .mockResolvedValueOnce({ rows: [{ total: '125000' }] });
+    const response = await request(createApp()).get('/api/dashboard/summary').set('Authorization', 'Bearer valid-token');
+    expect(response.status).toBe(200);
+    expect(response.body.data).toEqual({ campaigns: 2, prospects: 5, clients: 3, opportunities: 4, pipelineValue: '125000' });
+  });
 });

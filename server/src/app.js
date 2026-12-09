@@ -7,6 +7,7 @@ import campaignsRouter from './routes/campaigns.js';
 import prospectsRouter from './routes/prospects.js';
 import opportunitiesRouter from './routes/opportunities.js';
 import clientsRouter from './routes/clients.js';
+import dashboardRouter from './routes/dashboard.js';
 import { apiRateLimit } from './middlewares/rateLimit.js';
 import { notFound, errorHandler } from './middlewares/errorHandler.js';
 
@@ -24,6 +25,7 @@ export function createApp() {
   app.use('/api/prospectos', prospectsRouter);
   app.use('/api/oportunidades', opportunitiesRouter);
   app.use('/api/clientes', clientsRouter);
+  app.use('/api/dashboard', dashboardRouter);
   app.use(notFound);
   app.use(errorHandler);
   return app;
