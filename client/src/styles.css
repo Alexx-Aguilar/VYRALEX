@@ -18,6 +18,8 @@ h2 { font-size: clamp(1.8rem, 6vw, 3rem); }
 .trust-row { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 2.5rem; color: #8d86ad; font-size: .78rem; }
 .core-visual { position: relative; display: grid; place-items: center; width: min(100%, 430px); aspect-ratio: 1; justify-self: center; filter: drop-shadow(0 20px 45px #6e4bdb88); transform: perspective(900px) rotateX(8deg); transition: transform .5s ease, filter .5s ease; }
 .core-visual:hover { transform: perspective(900px) rotateX(2deg) rotateY(-8deg) scale(1.04); filter: drop-shadow(0 24px 60px #53e0dc99); }
+.core-3d { position: relative; width: min(100%, 430px); aspect-ratio: 1; justify-self: center; filter: drop-shadow(0 20px 45px #6e4bdb88); background: transparent; }
+.core-3d canvas { display: block; width: 100% !important; height: 100% !important; }
 .core-glow { position: absolute; width: 52%; aspect-ratio: 1; border-radius: 50%; background: #916eff66; filter: blur(40px); animation: pulse-core 4s ease-in-out infinite; }
 .core-crystal { position: relative; width: 34%; aspect-ratio: .7; transform: rotate(45deg) skew(-8deg, -8deg); background: linear-gradient(135deg, #ffffff, #aa82ff 28%, #43248d 70%, #53e0dc); clip-path: polygon(50% 0, 100% 30%, 78% 100%, 22% 100%, 0 30%); box-shadow: 0 0 45px #b993ff; animation: float-core 5s ease-in-out infinite; }
 .core-crystal span { position: absolute; inset: 0; border: 1px solid #ffffffaa; clip-path: inherit; }

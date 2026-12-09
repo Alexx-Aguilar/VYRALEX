@@ -2,6 +2,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import './styles.css';
+const VyralexCore3D = React.lazy(() => import('./components/VyralexCore3D.jsx'));
 
 const API_URL = 'http://localhost:3000/api';
 
@@ -21,7 +22,7 @@ async function apiRequest(path, options = {}) {
 }
 
 function Home() {
-  return <main className="shell home-shell"><section className="hero"><div className="hero-copy"><p className="eyebrow">LUXURY DIGITAL EXPERIENCE</p><h1>VYRALEX</h1><p className="lead">Conecta. Impulsa. Transforma.</p><p className="muted">Growth Command Center para organizar el recorrido comercial con inteligencia, precisión y una experiencia empresarial de nueva generación.</p><div className="actions"><Link className="button" to="/login">Iniciar sesión</Link><Link className="button secondary" to="/health">Comprobar API</Link></div><div className="trust-row"><span>◈ Datos conectados</span><span>◈ Seguridad por roles</span><span>◈ Diseño responsive</span></div></div><VyralexCore /></section></main>;
+  return <main className="shell home-shell"><section className="hero"><div className="hero-copy"><p className="eyebrow">LUXURY DIGITAL EXPERIENCE</p><h1>VYRALEX</h1><p className="lead">Conecta. Impulsa. Transforma.</p><p className="muted">Growth Command Center para organizar el recorrido comercial con inteligencia, precisión y una experiencia empresarial de nueva generación.</p><div className="actions"><Link className="button" to="/login">Iniciar sesión</Link><Link className="button secondary" to="/dashboard">Explorar plataforma</Link></div><div className="trust-row"><span>◈ Datos conectados</span><span>◈ Seguridad por roles</span><span>◈ Diseño responsive</span></div></div><React.Suspense fallback={<VyralexCore />}><VyralexCore3D fallback={<VyralexCore />} /></React.Suspense></section></main>;
 }
 
 function Login() {
