@@ -1,0 +1,34 @@
+import React, { useRef } from 'react';
+import { Canvas, useFrame } from '@react-three/fiber';
+import { Float, Sparkles } from '@react-three/drei';
+
+const palettes = ['#a988ff', '#53e0dc', '#c4b2ff', '#8b6cff', '#d9d0ff', '#43cbd0', '#e9e1ff', '#6ed8d3'];
+const positions = [[-2.8, 1.15, 0], [-0.95, 1.65, -0.2], [0.95, 1.65, -0.2], [2.8, 1.15, 0], [-2.8, -1.15, 0], [-0.95, -1.65, -0.2], [0.95, -1.65, -0.2], [2.8, -1.15, 0]];
+
+function AgentShape({ index, color, selected }) {
+  const scale = selected ? 1.35 : 1;
+  const common = { color, emissive: color, emissiveIntensity: selected ? 1.3 : .55, metalness: .35, roughness: .18, transparent: true, opacity: .9 };
+  if (index === 1) return <group scale={scale}><mesh rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[.42, .045, 12, 48]} /><meshStandardMaterial {...common} /></mesh><mesh rotation={[.3, 0, .6]}><torusGeometry args={[.34, .035, 12, 48]} /><meshStandardMaterial color="#53e0dc" emissive="#53e0dc" emissiveIntensity={selected ? 1.4 : .6} /></mesh></group>;
+  if (index === 2) return <mesh scale={scale} rotation={[.2, .4, .1]}><coneGeometry args={[.48, .85, 3]} /><meshPhysicalMaterial {...common} transmission={.45} thickness={.5} /></mesh>;
+  if (index === 3) return <mesh scale={scale}><torusKnotGeometry args={[.27, .075, 64, 10, 2, 3]} /><meshStandardMaterial {...common} /></mesh>;
+  if (index === 4) return <mesh scale={scale}><cylinderGeometry args={[.42, .42, .45, 6]} /><meshPhysicalMaterial {...common} transmission={.35} thickness={.35} /></mesh>;
+  if (index === 5) return <mesh scale={scale} rotation={[0, 0, Math.PI / 8]}><cylinderGeometry args={[.52, .16, .18, 8]} /><meshStandardMaterial {...common} /></mesh>;
+  if (index === 6) return <group scale={scale}>{[0, 1, 2].map((item) => <mesh key={item} position={[(item - 1) * .28, Math.sin(item) * .23, 0]}><sphereGeometry args={[.1, 16, 16]} /><meshStandardMaterial {...common} /></mesh>)}</group>;
+  if (index === 7) return <mesh scale={scale}><dodecahedronGeometry args={[.5, 0]} /><meshPhysicalMaterial {...common} transmission={.48} thickness={.7} /></mesh>;
+  return <mesh scale={scale} rotation={[.2, .4, .1]}><octahedronGeometry args={[.55, 0]} /><meshPhysicalMaterial {...common} transmission={.42} thickness={.6} /></mesh>;
+}
+
+function AgentNode({ agent, index, selected, onSelect }) {
+  const ref = useRef();
+  const color = palettes[index];
+  useFrame((state) => {
+    if (!ref.current) return;
+    ref.current.rotation.y += .008 + index * .001;
+    ref.current.position.y = positions[index][1] + Math.sin(state.clock.elapsedTime * 1.2 + index) * .055;
+  });
+  return <group ref={ref} position={positions[index]} onClick={(event) => { event.stopPropagation(); onSelect(agent); }} onPointerOver={() => { document.body.style.cursor = 'pointer'; }} onPointerOut={() => { document.body.style.cursor = 'default'; }}><Float speed={1.2 + index * .08} floatIntensity={selected ? .3 : .12}><AgentShape index={index} color={color} selected={selected} /></Float><pointLight color={color} intensity={selected ? 1.2 : .22} distance={2} /></group>;
+}
+
+export default function AgentUniverse3D({ agents, selected, onSelect }) {
+  return <div className="agent-universe-3d" aria-label="Universo tridimensional de agentes VYRALEX"><Canvas dpr={[1, 1.6]} camera={{ position: [0, 0, 9], fov: 42 }} gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}><ambientLight intensity={.65} /><pointLight position={[0, 3, 5]} color="#d8caff" intensity={4} /><pointLight position={[-4, -2, 2]} color="#53e0dc" intensity={3} /><Sparkles count={80} scale={[7, 4.5, 2]} size={1.8} speed={.22} color="#c4b2ff" />{agents.map((agent, index) => <AgentNode key={agent.code} agent={agent} index={index} selected={selected === agent.code} onSelect={onSelect} />)}</Canvas><div className="universe-orbit orbit-a" /><div className="universe-orbit orbit-b" /></div>;
+}
