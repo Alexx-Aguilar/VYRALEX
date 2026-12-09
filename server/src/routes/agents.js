@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { authenticate } from '../middlewares/auth.js';
+import { query } from '../config/db.js';
 
 const router = Router();
 
@@ -19,6 +20,23 @@ router.use(authenticate);
 router.get('/', (req, res) => {
   const visible = agents.filter((agent) => agent.roles.includes(req.user.role));
   res.json({ ok: true, data: visible });
+});
+
+router.get('/ejecuciones', async (req, res, next) => {
+  try {
+    const result = await query('SELECT id, agente_codigo, usuario_id, entrada_resumida, salida_json, estado, duracion_ms, tokens, error_mensaje, creado_en, revisado_en FROM ejecuciones_agentes_ia WHERE usuario_id = $1 OR $2 = ANY(ARRAY[\'Administrador\', \'Gerencia\']) ORDER BY creado_en DESC', [req.user.sub, req.user.role]);
+    res.json({ ok: true, data: result.rows });
+  } catch (error) { next(error); }
+});
+
+router.patch('/ejecuciones/:id', async (req, res, next) => {
+  try {
+    const allowed = ['aprobada', 'editada', 'descartada'];
+    if (!allowed.includes(req.body.estado)) return res.status(422).json({ ok: false, code: 'VALIDATION_ERROR', message: 'Estado de revisión inválido' });
+    const result = await query('UPDATE ejecuciones_agentes_ia SET estado = $1, salida_json = COALESCE($2::jsonb, salida_json), revisado_en = now() WHERE id = $3 AND (usuario_id = $4 OR $5 = \'Administrador\') RETURNING id, agente_codigo, estado, salida_json, revisado_en', [req.body.estado, req.body.salidaJson ? JSON.stringify(req.body.salidaJson) : null, req.params.id, req.user.sub, req.user.role]);
+    if (!result.rowCount) return res.status(404).json({ ok: false, code: 'NOT_FOUND', message: 'Ejecución no encontrada o sin permiso' });
+    res.json({ ok: true, data: result.rows[0] });
+  } catch (error) { next(error); }
 });
 
 router.get('/:code', (req, res) => {

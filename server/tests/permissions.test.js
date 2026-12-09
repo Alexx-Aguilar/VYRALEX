@@ -67,4 +67,12 @@ describe('role authorization', () => {
     expect(response.status).toBe(403);
     expect(response.body.code).toBe('FORBIDDEN');
   });
+
+  test('allows an administrator to review an agent execution', async () => {
+    verifyMock.mockReturnValue({ sub: 1, role: 'Administrador', empresaId: 1, name: 'Admin Demo' });
+    queryMock.mockResolvedValue({ rowCount: 1, rows: [{ id: 8, agente_codigo: 'AG-08', estado: 'aprobada' }] });
+    const response = await request(createApp()).patch('/api/agentes/ejecuciones/8').set('Authorization', 'Bearer valid-token').send({ estado: 'aprobada' });
+    expect(response.status).toBe(200);
+    expect(response.body.data.estado).toBe('aprobada');
+  });
 });
