@@ -3,18 +3,21 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import './styles.css';
 
+const API_URL = 'http://localhost:3000/api';
+
+async function apiRequest(path, options = {}) {
+  const token = localStorage.getItem('vyralex_token');
+  const response = await fetch(`${API_URL}${path}`, {
+    ...options,
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, ...options.headers }
+  });
+  const body = response.status === 204 ? null : await response.json();
+  if (!response.ok) throw new Error(body?.message || 'La solicitud no pudo completarse');
+  return body;
+}
+
 function Home() {
-  return (
-    <main className="shell">
-      <section className="hero">
-        <p className="eyebrow">BUSINESS GROWTH & INTELLIGENCE</p>
-        <h1>VYRALEX</h1>
-        <p className="lead">Conecta. Impulsa. Transforma.</p>
-        <p className="muted">Primer avance: base visual y conexión preparada para la API.</p>
-        <div className="actions"><Link className="button" to="/login">Iniciar sesión</Link><Link className="button secondary" to="/health">Comprobar API</Link></div>
-      </section>
-    </main>
-  );
+  return <main className="shell"><section className="hero"><p className="eyebrow">BUSINESS GROWTH & INTELLIGENCE</p><h1>VYRALEX</h1><p className="lead">Conecta. Impulsa. Transforma.</p><p className="muted">Growth Command Center para organizar el recorrido comercial.</p><div className="actions"><Link className="button" to="/login">Iniciar sesión</Link><Link className="button secondary" to="/health">Comprobar API</Link></div></section></main>;
 }
 
 function Login() {
@@ -24,7 +27,7 @@ function Login() {
     event.preventDefault();
     setMessage('Validando...');
     try {
-      const response = await fetch('http://localhost:3000/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) });
+      const response = await fetch(`${API_URL}/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) });
       const body = await response.json();
       if (!response.ok) throw new Error(body.message || 'No se pudo iniciar sesión');
       localStorage.setItem('vyralex_token', body.token);
@@ -34,33 +37,50 @@ function Login() {
   return <main className="shell"><form className="card form" onSubmit={submit}><p className="eyebrow">CONTROL & GOVERNANCE</p><h2>Acceso VYRALEX</h2><label>Correo<input type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label><label>Contraseña<input type="password" required minLength="8" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></label><button className="button" type="submit">Entrar</button>{message && <p className="muted" role="status">{message}</p>}<Link to="/">Volver</Link></form></main>;
 }
 
+const resources = {
+  campanas: { title: 'Campañas', endpoint: '/campanas', fields: [{ key: 'nombre', label: 'Nombre', type: 'text' }, { key: 'canalId', label: 'Canal ID', type: 'number' }, { key: 'presupuesto', label: 'Presupuesto', type: 'number' }, { key: 'moneda', label: 'Moneda', type: 'select', options: ['CRC', 'USD'] }] },
+  prospectos: { title: 'Prospectos', endpoint: '/prospectos', fields: [{ key: 'nombre', label: 'Nombre', type: 'text' }, { key: 'email', label: 'Correo', type: 'email' }, { key: 'telefono', label: 'Teléfono', type: 'text' }] },
+  clientes: { title: 'Clientes', endpoint: '/clientes', fields: [{ key: 'nombre', label: 'Nombre', type: 'text' }, { key: 'email', label: 'Correo', type: 'email' }, { key: 'telefono', label: 'Teléfono', type: 'text' }] },
+  oportunidades: { title: 'Oportunidades', endpoint: '/oportunidades', fields: [{ key: 'prospectoId', label: 'Prospecto ID', type: 'number' }, { key: 'etapaId', label: 'Etapa ID', type: 'number' }, { key: 'montoEstimado', label: 'Monto estimado', type: 'number' }] }
+};
+
+function ResourceView({ resourceKey }) {
+  const resource = resources[resourceKey];
+  const emptyForm = Object.fromEntries(resource.fields.map((field) => [field.key, field.options?.[0] || '']));
+  const [rows, setRows] = React.useState([]);
+  const [form, setForm] = React.useState(emptyForm);
+  const [message, setMessage] = React.useState('Cargando...');
+  async function load() {
+    try { const body = await apiRequest(resource.endpoint); setRows(body.data); setMessage(''); } catch (error) { setMessage(error.message); }
+  }
+  React.useEffect(() => { load(); }, [resourceKey]);
+  async function create(event) {
+    event.preventDefault();
+    try {
+      const payload = { ...form };
+      resource.fields.filter((field) => field.type === 'number').forEach((field) => { if (payload[field.key] !== '') payload[field.key] = Number(payload[field.key]); });
+      await apiRequest(resource.endpoint, { method: 'POST', body: JSON.stringify(payload) });
+      setForm(emptyForm); setMessage('Registro creado correctamente.'); await load();
+    } catch (error) { setMessage(error.message); }
+  }
+  return <section className="module"><div className="module-header"><div><p className="eyebrow">SALES DIMENSION</p><h2>{resource.title}</h2></div><button className="button secondary" onClick={load}>Actualizar</button></div><form className="resource-form" onSubmit={create}>{resource.fields.map((field) => <label key={field.key}>{field.label}{field.type === 'select' ? <select value={form[field.key]} onChange={(e) => setForm({ ...form, [field.key]: e.target.value })}>{field.options.map((option) => <option key={option}>{option}</option>)}</select> : <input required={field.key === 'nombre' || field.key === 'etapaId'} type={field.type} value={form[field.key]} onChange={(e) => setForm({ ...form, [field.key]: e.target.value })} />} </label>)}<button className="button" type="submit">Agregar</button></form>{message && <p className="muted" role="status">{message}</p>}<div className="table-wrap"><table><thead><tr>{rows[0] && Object.keys(rows[0]).map((key) => <th key={key}>{key}</th>)}</tr></thead><tbody>{rows.map((row) => <tr key={row.id}>{Object.values(row).map((value, index) => <td key={index}>{String(value ?? '—')}</td>)}</tr>)}</tbody></table>{!rows.length && !message && <p className="muted">No hay registros todavía.</p>}</div></section>;
+}
+
 function Dashboard() {
   const token = localStorage.getItem('vyralex_token');
   const [user, setUser] = React.useState(null);
-  React.useEffect(() => {
-    if (!token) { window.location.href = '/login'; return; }
-    fetch('http://localhost:3000/api/auth/me', { headers: { Authorization: `Bearer ${token}` } })
-      .then((response) => response.ok ? response.json() : Promise.reject())
-      .then((body) => setUser(body.user))
-      .catch(() => { localStorage.removeItem('vyralex_token'); window.location.href = '/login'; });
-  }, [token]);
-  return <main className="shell"><section className="card"><p className="eyebrow">GROWTH COMMAND CENTER</p><h2>Panel de control</h2>{user ? <><p>Bienvenido, {user.name}.</p><p className="muted">Rol: {user.role}</p><button className="button" onClick={() => { localStorage.removeItem('vyralex_token'); window.location.href = '/'; }}>Cerrar sesión</button></> : <p className="muted">Cargando...</p>}</section></main>;
+  const [active, setActive] = React.useState('campanas');
+  React.useEffect(() => { if (!token) { window.location.href = '/login'; return; } apiRequest('/auth/me').then((body) => setUser(body.user)).catch(() => { localStorage.removeItem('vyralex_token'); window.location.href = '/login'; }); }, [token]);
+  if (!user) return <main className="shell"><section className="card"><p className="muted">Cargando panel...</p></section></main>;
+  return <main className="dashboard"><header className="topbar"><div><p className="eyebrow">VYRALEX CORE</p><strong>Growth Command Center</strong></div><div className="user-menu">{user.name} · {user.role}<button className="button secondary" onClick={() => { localStorage.removeItem('vyralex_token'); window.location.href = '/'; }}>Cerrar sesión</button></div></header><div className="dashboard-layout"><nav className="sidebar"><p className="eyebrow">MÓDULOS</p>{Object.entries(resources).map(([key, value]) => <button className={active === key ? 'nav-item active' : 'nav-item'} key={key} onClick={() => setActive(key)}>{value.title}</button>)}</nav><ResourceView resourceKey={active} /></div></main>;
 }
 
 function Health() {
   const [status, setStatus] = React.useState('Comprobando...');
-  React.useEffect(() => {
-    fetch('http://localhost:3000/api/health')
-      .then((response) => response.json())
-      .then((body) => setStatus(body.database === 'connected' ? 'API y PostgreSQL conectados' : 'Respuesta inesperada'))
-      .catch(() => setStatus('No se pudo conectar con la API'));
-  }, []);
+  React.useEffect(() => { fetch(`${API_URL}/health`).then((response) => response.json()).then((body) => setStatus(body.database === 'connected' ? 'API y PostgreSQL conectados' : 'Respuesta inesperada')).catch(() => setStatus('No se pudo conectar con la API')); }, []);
   return <main className="shell"><section className="card"><h2>Estado del sistema</h2><p>{status}</p><Link to="/">Volver</Link></section></main>;
 }
 
-function App() {
-  return <Routes><Route path="/" element={<Home />} /><Route path="/health" element={<Health />} /><Route path="/login" element={<Login />} /><Route path="/dashboard" element={<Dashboard />} /></Routes>;
-}
+function App() { return <Routes><Route path="/" element={<Home />} /><Route path="/health" element={<Health />} /><Route path="/login" element={<Login />} /><Route path="/dashboard" element={<Dashboard />} /></Routes>; }
 
 createRoot(document.getElementById('root')).render(<BrowserRouter><App /></BrowserRouter>);
-
