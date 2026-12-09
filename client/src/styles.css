@@ -99,6 +99,16 @@ td { color: #d8d1ff; }
 .glyph-star span { width: 52px; height: 52px; clip-path: polygon(50% 0, 61% 38%, 100% 50%, 61% 62%, 50% 100%, 39% 62%, 0 50%, 39% 38%); background: #53e0dc33; }
 .glyph-nodes span { width: 10px; height: 10px; border-radius: 50%; box-shadow: 28px 10px 0 currentColor, -24px 20px 0 #53e0dc, 12px -24px 0 #c4b2ff; }
 .glyph-shield span { width: 48px; height: 58px; clip-path: polygon(50% 0, 90% 15%, 82% 70%, 50% 100%, 18% 70%, 10% 15%); background: #53e0dc22; }
+.execution-history { margin-top: 1.5rem; padding-top: 1.2rem; border-top: 1px solid #342b67; }
+.history-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.history-heading h3 { margin: .3rem 0 0; }
+.history-heading .button { margin-top: 0; }
+.execution-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 1rem; margin-top: .65rem; padding: .8rem 1rem; border: 1px solid #342b67; border-radius: 10px; background: #0c0a18aa; }
+.execution-row div:first-child { display: grid; gap: .25rem; }
+.execution-row span { color: #aaa8be; font-size: .8rem; }
+.execution-status { padding: .3rem .55rem; border-radius: 999px; color: #53e0dc !important; background: #183f42aa; }
+.status-error, .status-descartada { color: #ffb4c1 !important; background: #572236aa; }
+.execution-actions { display: flex !important; gap: .4rem; }
 .workflow-grid { display: grid; gap: 1rem; margin-top: 1.5rem; }
 .workflow-card { padding: 1.2rem; border: 1px solid #342b67; border-radius: 16px; background: linear-gradient(145deg, #191433, #0c0a18e6); }
 .workflow-card:hover { border-color: #a988ff; box-shadow: 0 16px 36px #0008; }
