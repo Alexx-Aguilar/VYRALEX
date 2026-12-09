@@ -53,4 +53,18 @@ describe('role authorization', () => {
     expect(response.status).toBe(200);
     expect(response.body.data).toEqual({ campaigns: 2, prospects: 5, clients: 3, opportunities: 4, pipelineValue: '125000' });
   });
+
+  test('filters the agent catalog by role', async () => {
+    verifyMock.mockReturnValue({ sub: 1, role: 'Marketing', empresaId: 1, name: 'Marketing Demo' });
+    const response = await request(createApp()).get('/api/agentes').set('Authorization', 'Bearer valid-token');
+    expect(response.status).toBe(200);
+    expect(response.body.data.map((agent) => agent.code)).toEqual(['AG-01', 'AG-02', 'AG-03', 'AG-06']);
+  });
+
+  test('blocks a role from an unauthorized agent', async () => {
+    verifyMock.mockReturnValue({ sub: 2, role: 'Ventas', empresaId: 1, name: 'Ventas Demo' });
+    const response = await request(createApp()).get('/api/agentes/AG-08').set('Authorization', 'Bearer valid-token');
+    expect(response.status).toBe(403);
+    expect(response.body.code).toBe('FORBIDDEN');
+  });
 });
