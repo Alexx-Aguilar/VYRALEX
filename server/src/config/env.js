@@ -15,7 +15,8 @@ export function getEnv() {
     clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
     databaseUrl: process.env.DATABASE_URL,
     jwtSecret: process.env.JWT_SECRET,
-    jwtExpiresIn: process.env.JWT_EXPIRES_IN || '1d'
+    jwtExpiresIn: process.env.JWT_EXPIRES_IN || '1d',
+    bccrConfigured: Boolean(process.env.BCCR_EMAIL && process.env.BCCR_TOKEN)
   };
 }
 
