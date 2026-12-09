@@ -2,6 +2,7 @@ import React from 'react';
 
 const dockItems = [
   { key: 'inteligencia', icon: '✧', label: 'Intelligence' },
+  { key: 'automatizaciones', icon: '↯', label: 'Automation' },
   { key: 'campanas', icon: '✦', label: 'Campañas' },
   { key: 'prospectos', icon: '◌', label: 'Prospectos' },
   { key: 'clientes', icon: '◉', label: 'Clientes' },
