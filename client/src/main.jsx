@@ -38,10 +38,10 @@ function Login() {
 }
 
 const resources = {
-  campanas: { title: 'Campañas', endpoint: '/campanas', fields: [{ key: 'nombre', label: 'Nombre', type: 'text' }, { key: 'canalId', label: 'Canal ID', type: 'number' }, { key: 'presupuesto', label: 'Presupuesto', type: 'number' }, { key: 'moneda', label: 'Moneda', type: 'select', options: ['CRC', 'USD'] }] },
-  prospectos: { title: 'Prospectos', endpoint: '/prospectos', fields: [{ key: 'nombre', label: 'Nombre', type: 'text' }, { key: 'email', label: 'Correo', type: 'email' }, { key: 'telefono', label: 'Teléfono', type: 'text' }] },
-  clientes: { title: 'Clientes', endpoint: '/clientes', fields: [{ key: 'nombre', label: 'Nombre', type: 'text' }, { key: 'email', label: 'Correo', type: 'email' }, { key: 'telefono', label: 'Teléfono', type: 'text' }] },
-  oportunidades: { title: 'Oportunidades', endpoint: '/oportunidades', fields: [{ key: 'prospectoId', label: 'Prospecto ID', type: 'number' }, { key: 'etapaId', label: 'Etapa ID', type: 'number' }, { key: 'montoEstimado', label: 'Monto estimado', type: 'number' }] }
+  campanas: { title: 'Campañas', endpoint: '/campanas', canDelete: true, fields: [{ key: 'nombre', label: 'Nombre', type: 'text' }, { key: 'canalId', label: 'Canal ID', type: 'number' }, { key: 'presupuesto', label: 'Presupuesto', type: 'number' }, { key: 'moneda', label: 'Moneda', type: 'select', options: ['CRC', 'USD'] }] },
+  prospectos: { title: 'Prospectos', endpoint: '/prospectos', canDelete: true, fields: [{ key: 'nombre', label: 'Nombre', type: 'text' }, { key: 'email', label: 'Correo', type: 'email' }, { key: 'telefono', label: 'Teléfono', type: 'text' }] },
+  clientes: { title: 'Clientes', endpoint: '/clientes', canDelete: true, fields: [{ key: 'nombre', label: 'Nombre', type: 'text' }, { key: 'email', label: 'Correo', type: 'email' }, { key: 'telefono', label: 'Teléfono', type: 'text' }] },
+  oportunidades: { title: 'Oportunidades', endpoint: '/oportunidades', canDelete: false, fields: [{ key: 'prospectoId', label: 'Prospecto ID', type: 'number' }, { key: 'etapaId', label: 'Etapa ID', type: 'number' }, { key: 'montoEstimado', label: 'Monto estimado', type: 'number' }] }
 };
 
 function ResourceView({ resourceKey }) {
@@ -63,7 +63,11 @@ function ResourceView({ resourceKey }) {
       setForm(emptyForm); setMessage('Registro creado correctamente.'); await load();
     } catch (error) { setMessage(error.message); }
   }
-  return <section className="module"><div className="module-header"><div><p className="eyebrow">SALES DIMENSION</p><h2>{resource.title}</h2></div><button className="button secondary" onClick={load}>Actualizar</button></div><form className="resource-form" onSubmit={create}>{resource.fields.map((field) => <label key={field.key}>{field.label}{field.type === 'select' ? <select value={form[field.key]} onChange={(e) => setForm({ ...form, [field.key]: e.target.value })}>{field.options.map((option) => <option key={option}>{option}</option>)}</select> : <input required={field.key === 'nombre' || field.key === 'etapaId'} type={field.type} value={form[field.key]} onChange={(e) => setForm({ ...form, [field.key]: e.target.value })} />} </label>)}<button className="button" type="submit">Agregar</button></form>{message && <p className="muted" role="status">{message}</p>}<div className="table-wrap"><table><thead><tr>{rows[0] && Object.keys(rows[0]).map((key) => <th key={key}>{key}</th>)}</tr></thead><tbody>{rows.map((row) => <tr key={row.id}>{Object.values(row).map((value, index) => <td key={index}>{String(value ?? '—')}</td>)}</tr>)}</tbody></table>{!rows.length && !message && <p className="muted">No hay registros todavía.</p>}</div></section>;
+  async function remove(id) {
+    if (!window.confirm('¿Eliminar este registro?')) return;
+    try { await apiRequest(`${resource.endpoint}/${id}`, { method: 'DELETE' }); setMessage('Registro eliminado.'); await load(); } catch (error) { setMessage(error.message); }
+  }
+  return <section className="module"><div className="module-header"><div><p className="eyebrow">SALES DIMENSION</p><h2>{resource.title}</h2></div><button className="button secondary" onClick={load}>Actualizar</button></div><form className="resource-form" onSubmit={create}>{resource.fields.map((field) => <label key={field.key}>{field.label}{field.type === 'select' ? <select value={form[field.key]} onChange={(e) => setForm({ ...form, [field.key]: e.target.value })}>{field.options.map((option) => <option key={option}>{option}</option>)}</select> : <input required={field.key === 'nombre' || field.key === 'etapaId'} type={field.type} value={form[field.key]} onChange={(e) => setForm({ ...form, [field.key]: e.target.value })} />} </label>)}<button className="button" type="submit">Agregar</button></form>{message && <p className="muted" role="status">{message}</p>}<div className="table-wrap"><table><thead><tr>{rows[0] && Object.keys(rows[0]).map((key) => <th key={key}>{key}</th>)}{resource.canDelete && <th>Acciones</th>}</tr></thead><tbody>{rows.map((row) => <tr key={row.id}>{Object.values(row).map((value, index) => <td key={index}>{String(value ?? '—')}</td>)}{resource.canDelete && <td><button className="table-action" onClick={() => remove(row.id)}>Eliminar</button></td>}</tr>)}</tbody></table>{!rows.length && !message && <p className="muted">No hay registros todavía.</p>}</div></section>;
 }
 
 function Dashboard() {

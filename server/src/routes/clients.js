@@ -34,4 +34,29 @@ router.post('/', allowRoles('Administrador', 'Ventas'), async (req, res, next) =
   } catch (error) { next(error); }
 });
 
+router.put('/:id', allowRoles('Administrador', 'Ventas'), async (req, res, next) => {
+  try {
+    const parsed = clientSchema.partial().safeParse(req.body);
+    if (!parsed.success) return res.status(422).json({ ok: false, code: 'VALIDATION_ERROR', message: 'Datos de cliente inválidos' });
+    const fields = parsed.data;
+    const allowed = { prospectoId: 'prospecto_id', nombre: 'nombre', email: 'email', telefono: 'telefono' };
+    const entries = Object.entries(fields);
+    if (!entries.length) return res.status(422).json({ ok: false, code: 'EMPTY_UPDATE', message: 'No hay cambios' });
+    const set = entries.map(([key], index) => `${allowed[key]} = $${index + 1}`).join(', ');
+    const values = entries.map(([, value]) => value ?? null);
+    values.push(req.user.empresaId, req.params.id);
+    const result = await query(`UPDATE clientes SET ${set} WHERE empresa_id = $${values.length - 1} AND id = $${values.length} RETURNING *`, values);
+    if (!result.rowCount) return res.status(404).json({ ok: false, code: 'NOT_FOUND', message: 'Cliente no encontrado' });
+    res.json({ ok: true, data: result.rows[0] });
+  } catch (error) { next(error); }
+});
+
+router.delete('/:id', allowRoles('Administrador', 'Ventas'), async (req, res, next) => {
+  try {
+    const result = await query('DELETE FROM clientes WHERE empresa_id = $1 AND id = $2', [req.user.empresaId, req.params.id]);
+    if (!result.rowCount) return res.status(404).json({ ok: false, code: 'NOT_FOUND', message: 'Cliente no encontrado' });
+    res.status(204).send();
+  } catch (error) { next(error); }
+});
+
 export default router;
