@@ -18,7 +18,7 @@ function cleanText(value) { return String(value || '').replace(/\*\*/g, '').repl
 
 function OutputSections({ output }) {
   if (!output) return null;
-  const summary = String(output.summary || '').trim();
+  const summary = String(output.summary || output.raw?.text || '').trim();
   const marked = summary.split(/\*\*([^*]+)\*\*/g);
   const sections = [];
   if (marked.length > 1) {
