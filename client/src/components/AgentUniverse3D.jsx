@@ -18,6 +18,11 @@ function AgentShape({ index, color, selected }) {
   return <mesh scale={scale} rotation={[.2, .4, .1]}><octahedronGeometry args={[.55, 0]} /><meshPhysicalMaterial {...common} transmission={.42} thickness={.6} /></mesh>;
 }
 
+function SelectionHalo({ color, selected }) {
+  if (!selected) return null;
+  return <mesh rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[.78, .018, 10, 64]} /><meshBasicMaterial color={color} transparent opacity={.82} /></mesh>;
+}
+
 function AgentNode({ agent, index, selected, onSelect }) {
   const ref = useRef();
   const color = palettes[index];
@@ -26,7 +31,7 @@ function AgentNode({ agent, index, selected, onSelect }) {
     ref.current.rotation.y += .008 + index * .001;
     ref.current.position.y = positions[index][1] + Math.sin(state.clock.elapsedTime * 1.2 + index) * .055;
   });
-  return <group ref={ref} position={positions[index]} onClick={(event) => { event.stopPropagation(); onSelect(agent); }} onPointerOver={() => { document.body.style.cursor = 'pointer'; }} onPointerOut={() => { document.body.style.cursor = 'default'; }}><Float speed={1.2 + index * .08} floatIntensity={selected ? .3 : .12}><AgentShape index={index} color={color} selected={selected} /></Float><pointLight color={color} intensity={selected ? 1.2 : .22} distance={2} /></group>;
+  return <group ref={ref} position={positions[index]} onClick={(event) => { event.stopPropagation(); onSelect(agent); }} onPointerOver={() => { document.body.style.cursor = 'pointer'; }} onPointerOut={() => { document.body.style.cursor = 'default'; }}><SelectionHalo color={color} selected={selected} /><Float speed={1.2 + index * .08} floatIntensity={selected ? .3 : .12}><AgentShape index={index} color={color} selected={selected} /></Float><pointLight color={color} intensity={selected ? 1.2 : .22} distance={2} /></group>;
 }
 
 function CameraFocus({ selected }) {
