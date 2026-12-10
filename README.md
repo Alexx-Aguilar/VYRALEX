@@ -73,4 +73,24 @@ La prueba de salud utiliza un mock de base de datos para validar la API sin modi
 
 ## Seguridad y alcance
 
+## Agentes de IA
+
+El primer avance incluye ocho agentes identificados como AG-01 a AG-08. El acceso se filtra por rol y cada ejecucion se guarda en PostgreSQL como `borrador` para revision humana.
+
+Proveedores compatibles:
+
+- Ollama local con `llama3.2` para pruebas locales.
+- Gemini mediante `GEMINI_API_KEY`.
+- Groq mediante `GROQ_API_KEY`.
+- OpenRouter mediante `OPENROUTER_API_KEY`.
+
+Para probar los ocho agentes localmente con Ollama, configura en `.env` las variables `AI_PROVIDER_URL`, `AI_PROVIDER_MODEL` y `AI_PROVIDER_AG01` hasta `AI_PROVIDER_AG08` con valor `ollama`. Con Ollama ejecutandose, entra al panel, abre **Intelligence Universe**, selecciona un agente autorizado y ejecuta un contexto de al menos 10 caracteres. La salida debe guardarse como `borrador` y luego puede aprobarse o descartarse.
+
+```powershell
+npm test
+npm run build
+```
+
+Las claves externas son opcionales y nunca deben publicarse en `.env.example`.
+
 Las variables sensibles se mantienen fuera de Git mediante `.gitignore`. La API valida entradas, limita solicitudes, verifica JWT y aplica permisos por rol. Antes de publicar el primer avance se deben ejecutar las comprobaciones locales de instalación, base de datos, frontend, backend y pruebas.
