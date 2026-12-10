@@ -9,6 +9,9 @@ afterEach(() => {
   delete process.env.AI_PROVIDER_API_KEY;
   delete process.env.AI_PROVIDER_FORMAT;
   delete process.env.AI_PROVIDER_MODEL;
+  delete process.env.GROQ_API_KEY;
+  delete process.env.OPENROUTER_API_KEY;
+  delete process.env.GEMINI_API_KEY;
   jest.restoreAllMocks();
 });
 
@@ -27,5 +30,24 @@ describe('AI provider integration', () => {
     expect(result.output.agent).toBe('AG-04');
     expect(result.output.summary).toBe('Seguimiento recomendado');
     expect(result.tokens).toBe(42);
+  });
+
+  test('routes the eight agents across the four supported providers', async () => {
+    process.env.GROQ_API_KEY = 'groq-test';
+    process.env.OPENROUTER_API_KEY = 'openrouter-test';
+    process.env.GEMINI_API_KEY = 'gemini-test';
+    global.fetch = jest.fn().mockImplementation(async (url) => {
+      if (url.includes('generativelanguage.googleapis.com')) {
+        return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: '{"summary":"Resultado Gemini"}' }] } }], usageMetadata: { totalTokenCount: 7 } }) };
+      }
+      return { ok: true, json: async () => ({ choices: [{ message: { content: '{"summary":"Resultado compatible"}' } }], usage: { total_tokens: 8 } }) };
+    });
+
+    const expectedProviders = ['gemini', 'groq', 'openrouter', 'groq', 'ollama', 'gemini', 'openrouter', 'ollama'];
+    const results = await Promise.all(expectedProviders.map((_, index) => runAgentProvider({ agent: { code: `AG-0${index + 1}` }, input: 'Contexto comercial de prueba vÃ¡lido.', user })));
+
+    expect(results.map((result) => result.provider)).toEqual(expectedProviders);
+    expect(global.fetch).toHaveBeenCalledTimes(8);
+    expect(results.every((result) => result.output.summary)).toBe(true);
   });
 });

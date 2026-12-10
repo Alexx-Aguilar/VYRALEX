@@ -13,9 +13,8 @@ const agents = [
 ];
 
 function AgentGlyph({ shape }) { return <div className={`agent-glyph glyph-${shape}`} aria-hidden="true"><span /><span /><span /></div>; }
-
 function cleanText(value) { return String(value || '').replace(/\*\*/g, '').replace(/^#+\s*/gm, '').replace(/^[-•]\s*/gm, '').trim(); }
-
+function asList(value) { return Array.isArray(value) ? value : value ? [value] : []; }
 function OutputSections({ output }) {
   if (!output) return null;
   const summary = String(output.summary || output.raw?.text || '').trim();
@@ -25,9 +24,8 @@ function OutputSections({ output }) {
     if (cleanText(marked[0])) sections.push({ title: 'Resumen', body: marked[0] });
     for (let index = 1; index < marked.length; index += 2) sections.push({ title: cleanText(marked[index]), body: marked[index + 1] || '' });
   } else if (summary) sections.push({ title: 'Resumen', body: summary });
-  const list = (value) => Array.isArray(value) ? value : value ? [value] : [];
-  const recommendations = list(output.recommendations);
-  const risks = list(output.risks);
+  const recommendations = asList(output.recommendations);
+  const risks = asList(output.risks);
   return <div className="execution-output">{sections.map((section, index) => <article className="output-section" key={`${section.title}-${index}`}><strong>{section.title}</strong><p>{cleanText(section.body)}</p></article>)}{recommendations.length > 0 && <article className="output-section output-positive"><strong>Recomendaciones</strong><ul>{recommendations.map((item, index) => <li key={index}>{cleanText(item)}</li>)}</ul></article>}{risks.length > 0 && <article className="output-section output-warning"><strong>Riesgos y datos faltantes</strong><ul>{risks.map((item, index) => <li key={index}>{cleanText(item)}</li>)}</ul></article>}{output.draft && <article className="output-section"><strong>Borrador sugerido</strong><p>{cleanText(output.draft)}</p></article>}<small className="output-source">Proveedor: {output.provider || 'IA configurada'} · Modelo: {output.model || 'local'}</small></div>;
 }
 
