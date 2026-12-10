@@ -6,9 +6,15 @@ process.env.JWT_SECRET = 'test-secret';
 
 const queryMock = jest.fn();
 const verifyMock = jest.fn();
+const runAgentProviderMock = jest.fn();
+class MockAiProviderConfigurationError extends Error { constructor() { super('Proveedor no configurado'); this.code = 'AI_PROVIDER_NOT_CONFIGURED'; } }
 
 jest.unstable_mockModule('../src/config/db.js', () => ({ query: queryMock }));
 jest.unstable_mockModule('jsonwebtoken', () => ({ default: { verify: verifyMock, sign: jest.fn() } }));
+jest.unstable_mockModule('../src/services/aiProvider.js', () => ({
+  AiProviderConfigurationError: MockAiProviderConfigurationError,
+  runAgentProvider: runAgentProviderMock
+}));
 
 const { createApp } = await import('../src/app.js');
 
@@ -16,6 +22,8 @@ describe('role authorization', () => {
   beforeEach(() => {
     queryMock.mockReset();
     verifyMock.mockReset();
+    runAgentProviderMock.mockReset();
+    runAgentProviderMock.mockRejectedValue(new MockAiProviderConfigurationError());
   });
 
   test('blocks a sales user from campaign management', async () => {
@@ -74,6 +82,30 @@ describe('role authorization', () => {
     const response = await request(createApp()).patch('/api/agentes/ejecuciones/8').set('Authorization', 'Bearer valid-token').send({ estado: 'aprobada' });
     expect(response.status).toBe(200);
     expect(response.body.data.estado).toBe('aprobada');
+  });
+
+  test('executes an authorized agent and persists a human-review draft', async () => {
+    verifyMock.mockReturnValue({ sub: 1, role: 'Marketing', empresaId: 1, name: 'Marketing Demo' });
+    runAgentProviderMock.mockResolvedValue({ provider: 'ollama', model: 'llama3.2', tokens: 18, output: { agent: 'AG-01', summary: 'Prioridades de campaña', recommendations: ['Revisar el canal'], risks: [], draft: null } });
+    queryMock.mockResolvedValue({ rowCount: 1, rows: [{ id: 15, agente_codigo: 'AG-01', estado: 'borrador', salida_json: { summary: 'Prioridades de campaña' } }] });
+
+    const response = await request(createApp()).post('/api/agentes/AG-01/ejecutar').set('Authorization', 'Bearer valid-token').send({ input: 'Analiza el rendimiento de una campaña digital.' });
+
+    expect(response.status).toBe(201);
+    expect(response.body.data.estado).toBe('borrador');
+    expect(runAgentProviderMock).toHaveBeenCalledWith(expect.objectContaining({ agent: expect.objectContaining({ code: 'AG-01' }), input: 'Analiza el rendimiento de una campaña digital.' }));
+    expect(queryMock).toHaveBeenCalledWith(expect.stringContaining('INSERT INTO ejecuciones_agentes_ia'), expect.any(Array));
+  });
+
+  test('allows the execution owner to approve its own draft', async () => {
+    verifyMock.mockReturnValue({ sub: 2, role: 'Ventas', empresaId: 1, name: 'Ventas Demo' });
+    queryMock.mockResolvedValue({ rowCount: 1, rows: [{ id: 16, agente_codigo: 'AG-04', estado: 'aprobada' }] });
+
+    const response = await request(createApp()).patch('/api/agentes/ejecuciones/16').set('Authorization', 'Bearer valid-token').send({ estado: 'aprobada' });
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.estado).toBe('aprobada');
+    expect(queryMock).toHaveBeenCalledWith(expect.stringContaining('WHERE id = $3'), expect.arrayContaining(['aprobada', null, '16', 2, 'Ventas']));
   });
 
   test('allows sales to register a sale for its company', async () => {
