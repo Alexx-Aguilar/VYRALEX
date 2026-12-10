@@ -40,7 +40,7 @@ router.post('/:code/ejecutar', async (req, res, next) => {
   try {
     const started = Date.now();
     const providerResult = await runAgentProvider({ agent, input: parsed.data.input, user: req.user });
-    const result = await query('INSERT INTO ejecuciones_agentes_ia (agente_codigo, usuario_id, entrada_resumida, salida_json, estado, duracion_ms, tokens) VALUES ($1,$2,$3,$4::jsonb,$5,$6,$7) RETURNING id, agente_codigo, entrada_resumida, salida_json, estado, duracion_ms, tokens, creado_en', [agent.code, req.user.sub, parsed.data.input, JSON.stringify(providerResult.output), 'borrador', Date.now() - started, providerResult.tokens]);
+    const result = await query('INSERT INTO ejecuciones_agentes_ia (agente_codigo, usuario_id, entrada_resumida, salida_json, estado, duracion_ms, tokens) VALUES ($1,$2,$3,$4::jsonb,$5,$6,$7) RETURNING id, agente_codigo, entrada_resumida, salida_json, estado, duracion_ms, tokens, creado_en', [agent.code, req.user.sub, parsed.data.input, JSON.stringify({ ...providerResult.output, provider: providerResult.provider, model: providerResult.model }), 'borrador', Date.now() - started, providerResult.tokens]);
     res.status(201).json({ ok: true, data: result.rows[0] });
   } catch (error) {
     if (error instanceof AiProviderConfigurationError) return res.status(503).json({ ok: false, code: error.code, message: error.message });
