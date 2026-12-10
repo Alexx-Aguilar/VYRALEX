@@ -105,7 +105,9 @@ function ResourceView({ resourceKey }) {
 function DashboardPulse({ summary }) {
   const values = [summary.campaigns + 2, summary.prospects + 8, summary.clients + 4, summary.opportunities + 6, summary.opportunities + 10, summary.prospects + 14];
   const max = Math.max(...values, 1);
-  return <section className="insight-strip"><div><p className="eyebrow">LIVING ANALYTICS</p><h3>Ritmo comercial</h3><p className="muted">Actividad conectada del recorrido comercial.</p></div><div className="pulse-chart" aria-label="Gráfico de actividad comercial">{values.map((value, index) => <span key={index} style={{ height: `${Math.max(18, value / max * 100)}%`, animationDelay: `${index * 80}ms` }} />)}</div><div className="pulse-note"><span className="pulse-dot" /> Datos de demostración<strong>Actualización continua</strong></div></section>;
+  const [agentStats, setAgentStats] = React.useState({ total: 0, approved: 0, drafts: 0 });
+  React.useEffect(() => { apiRequest('/agentes/ejecuciones').then((body) => { const rows = body.data || []; setAgentStats({ total: rows.length, approved: rows.filter((row) => row.estado === 'aprobada').length, drafts: rows.filter((row) => row.estado === 'borrador').length }); }).catch(() => {}); }, []);
+  return <section className="insight-strip"><div><p className="eyebrow">LIVING ANALYTICS</p><h3>Ritmo comercial</h3><p className="muted">Actividad conectada del recorrido comercial.</p></div><div className="pulse-chart" aria-label="Gráfico de actividad comercial">{values.map((value, index) => <span key={index} style={{ height: `${Math.max(18, value / max * 100)}%`, animationDelay: `${index * 80}ms` }} />)}</div><div className="pulse-note"><span className="pulse-dot" /> IA: {agentStats.total} ejecuciones<strong>{agentStats.approved} aprobadas · {agentStats.drafts} borradores</strong></div></section>;
 }
 
 function Dashboard() {
