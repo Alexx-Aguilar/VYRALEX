@@ -34,7 +34,8 @@ export async function fetchBccrIndicator({ indicator, date }) {
     Token: token
   });
   const endpoint = process.env.BCCR_API_URL || DEFAULT_URL;
-  const response = await fetch(`${endpoint}?${params}`);
+  const timeoutMs = Number(process.env.BCCR_TIMEOUT_MS || 10000);
+  const response = await fetch(`${endpoint}?${params}`, { signal: AbortSignal.timeout(timeoutMs) });
   if (!response.ok) throw new Error(`BCCR respondió con HTTP ${response.status}`);
   const xml = await response.text();
   return { indicator: Number(params.get('Indicador')), date, value: extractValue(xml), source: 'BCCR' };

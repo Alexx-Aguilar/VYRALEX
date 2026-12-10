@@ -23,7 +23,7 @@ describe('BCCR integration', () => {
     const result = await fetchBccrIndicator({ indicator: 318, date: '2026-12-10' });
 
     expect(result).toEqual({ indicator: 318, date: '2026-12-10', value: 512.75, source: 'BCCR' });
-    expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('Indicador=318'));
-    expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('FechaInicio=10%2F12%2F2026'));
+    expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('Indicador=318'), expect.objectContaining({ signal: expect.any(AbortSignal) }));
+    expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('FechaInicio=10%2F12%2F2026'), expect.anything());
   });
 });
