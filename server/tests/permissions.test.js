@@ -116,6 +116,14 @@ describe('role authorization', () => {
     expect(response.body.data.moneda).toBe('CRC');
   });
 
+  test('requires exchange data for USD sales', async () => {
+    verifyMock.mockReturnValue({ sub: 2, role: 'Ventas', empresaId: 1, name: 'Ventas Demo' });
+    const response = await request(createApp()).post('/api/ventas').set('Authorization', 'Bearer valid-token').send({ oportunidadId: 4, monto: 500, moneda: 'USD' });
+    expect(response.status).toBe(422);
+    expect(response.body.code).toBe('VALIDATION_ERROR');
+    expect(queryMock).not.toHaveBeenCalled();
+  });
+
   test('does not simulate BCCR when credentials are absent', async () => {
     verifyMock.mockReturnValue({ sub: 2, role: 'Ventas', empresaId: 1, name: 'Ventas Demo' });
     delete process.env.BCCR_EMAIL;

@@ -12,6 +12,10 @@ const saleSchema = z.object({
   tipoCambio: z.number().positive().optional(),
   montoCrc: z.number().nonnegative().optional(),
   fechaVenta: z.string().date().optional()
+}).superRefine((sale, context) => {
+  if (sale.moneda === 'USD' && (sale.tipoCambio === undefined || sale.montoCrc === undefined)) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ['tipoCambio'], message: 'Las ventas en USD requieren tipo de cambio y monto CRC' });
+  }
 });
 
 router.use(authenticate);
