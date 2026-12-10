@@ -14,7 +14,7 @@ Implementación inicial en desarrollo, alineada con el alcance académico confir
 - endpoint de salud para comprobar la conexión con PostgreSQL;
 - prueba automatizada inicial del endpoint de salud.
 
-No se consideran terminados todavía: ventas completas, integración BCCR, agentes de IA, automatizaciones n8n, dashboards avanzados y despliegue.
+Continúan pendientes o parciales: ventas completas, integración BCCR con credenciales oficiales, automatizaciones n8n, dashboards avanzados y despliegue.
 
 ## Tecnologías
 
