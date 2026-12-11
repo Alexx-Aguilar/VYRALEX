@@ -1,6 +1,5 @@
 import React, { useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Float, Line } from '@react-three/drei';
 
 const palettes = ['#a988ff', '#53e0dc', '#c4b2ff', '#8b6cff', '#d9d0ff', '#43cbd0', '#e9e1ff', '#6ed8d3'];
 const positions = [[-2.8, 1.15, 0], [-0.95, 1.65, -0.2], [0.95, 1.65, -0.2], [2.8, 1.15, 0], [-2.8, -1.15, 0], [-0.95, -1.65, -0.2], [0.95, -1.65, -0.2], [2.8, -1.15, 0]];
@@ -57,7 +56,7 @@ function AgentNode({ agent, index, selected, onSelect }) {
     ref.current.rotation.y += .008 + index * .001;
     ref.current.position.y = positions[index][1] + Math.sin(state.clock.elapsedTime * 1.2 + index) * .055;
   });
-  return <group ref={ref} position={positions[index]} onClick={(event) => { event.stopPropagation(); onSelect(agent); }} onPointerOver={() => { document.body.style.cursor = 'pointer'; }} onPointerOut={() => { document.body.style.cursor = 'default'; }}><SelectionHalo color={color} selected={selected} /><Float speed={reducedMotion ? 0 : 1.2 + index * .08} floatIntensity={reducedMotion ? 0 : selected ? .3 : .12}><AgentShape index={index} color={color} selected={selected} /></Float><pointLight color={color} intensity={selected ? 1.2 : .22} distance={2} /></group>;
+  return <group ref={ref} position={positions[index]} onClick={(event) => { event.stopPropagation(); onSelect(agent); }} onPointerOver={() => { document.body.style.cursor = 'pointer'; }} onPointerOut={() => { document.body.style.cursor = 'default'; }}><SelectionHalo color={color} selected={selected} /><AgentShape index={index} color={color} selected={selected} /><pointLight color={color} intensity={selected ? 1.2 : .22} distance={2} /></group>;
 }
 
 function CameraFocus({ selected }) {
@@ -72,7 +71,12 @@ function CameraFocus({ selected }) {
 
 function UniverseLinks() {
   const links = [[0, 1], [1, 2], [2, 3], [4, 5], [5, 6], [6, 7], [0, 4], [3, 7]];
-  return <group>{links.map(([from, to]) => <Line key={`${from}-${to}`} points={[positions[from], positions[to]]} color={from % 2 ? '#53e0dc' : '#a988ff'} transparent opacity={.24} lineWidth={1} />)}</group>;
+  return <group>{links.map(([from, to]) => <LinkLine key={`${from}-${to}`} from={positions[from]} to={positions[to]} color={from % 2 ? '#53e0dc' : '#a988ff'} />)}</group>;
+}
+
+function LinkLine({ from, to, color }) {
+  const points = React.useMemo(() => new Float32Array([...from, ...to]), [from, to]);
+  return <line><bufferGeometry><bufferAttribute attach="attributes-position" count={2} args={[points, 3]} /></bufferGeometry><lineBasicMaterial color={color} transparent opacity={.24} /></line>;
 }
 
 export default function AgentUniverse3D({ agents, selected, onSelect }) {
