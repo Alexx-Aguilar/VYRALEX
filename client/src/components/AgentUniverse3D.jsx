@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Float, Line, Sparkles } from '@react-three/drei';
+import { Float, Line } from '@react-three/drei';
 
 const palettes = ['#a988ff', '#53e0dc', '#c4b2ff', '#8b6cff', '#d9d0ff', '#43cbd0', '#e9e1ff', '#6ed8d3'];
 const positions = [[-2.8, 1.15, 0], [-0.95, 1.65, -0.2], [0.95, 1.65, -0.2], [2.8, 1.15, 0], [-2.8, -1.15, 0], [-0.95, -1.65, -0.2], [0.95, -1.65, -0.2], [2.8, -1.15, 0]];
@@ -35,6 +35,19 @@ function SelectionHalo({ color, selected }) {
   return <mesh rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[.78, .018, 10, 64]} /><meshBasicMaterial color={color} transparent opacity={.82} /></mesh>;
 }
 
+function ParticleField() {
+  const positions = React.useMemo(() => {
+    const values = new Float32Array(180);
+    for (let index = 0; index < values.length; index += 3) {
+      values[index] = (Math.random() - .5) * 7;
+      values[index + 1] = (Math.random() - .5) * 4.5;
+      values[index + 2] = (Math.random() - .5) * 2;
+    }
+    return values;
+  }, []);
+  return <points><bufferGeometry><bufferAttribute attach="attributes-position" count={positions.length / 3} args={[positions, 3]} /></bufferGeometry><pointsMaterial size={.035} color="#c4b2ff" transparent opacity={.72} /></points>;
+}
+
 function AgentNode({ agent, index, selected, onSelect }) {
   const ref = useRef();
   const reducedMotion = useReducedMotionPreference();
@@ -63,5 +76,5 @@ function UniverseLinks() {
 }
 
 export default function AgentUniverse3D({ agents, selected, onSelect }) {
-  return <div className="agent-universe-3d" aria-label="Universo tridimensional de agentes VYRALEX"><Canvas dpr={[1, 1.6]} camera={{ position: [0, 0, 9], fov: 42 }} gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}><CameraFocus selected={selected} /><ambientLight intensity={.65} /><pointLight position={[0, 3, 5]} color="#d8caff" intensity={4} /><pointLight position={[-4, -2, 2]} color="#53e0dc" intensity={3} /><UniverseLinks /><Sparkles count={80} scale={[7, 4.5, 2]} size={1.8} speed={.22} color="#c4b2ff" />{agents.map((agent, index) => <AgentNode key={agent.code} agent={agent} index={index} selected={selected === agent.code} onSelect={onSelect} />)}</Canvas><div className="universe-orbit orbit-a" /><div className="universe-orbit orbit-b" /></div>;
+  return <div className="agent-universe-3d" aria-label="Universo tridimensional de agentes VYRALEX"><Canvas dpr={[1, 1.6]} camera={{ position: [0, 0, 9], fov: 42 }} gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}><CameraFocus selected={selected} /><ambientLight intensity={.65} /><pointLight position={[0, 3, 5]} color="#d8caff" intensity={4} /><pointLight position={[-4, -2, 2]} color="#53e0dc" intensity={3} /><UniverseLinks /><ParticleField />{agents.map((agent, index) => <AgentNode key={agent.code} agent={agent} index={index} selected={selected === agent.code} onSelect={onSelect} />)}</Canvas><div className="universe-orbit orbit-a" /><div className="universe-orbit orbit-b" /></div>;
 }
