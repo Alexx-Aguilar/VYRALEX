@@ -12,6 +12,7 @@ import agentsRouter from './routes/agents.js';
 import salesRouter from './routes/sales.js';
 import bccrRouter from './routes/bccr.js';
 import { apiRateLimit } from './middlewares/rateLimit.js';
+import { securityHeaders } from './middlewares/securityHeaders.js';
 import { notFound, errorHandler } from './middlewares/errorHandler.js';
 
 export function createApp() {
@@ -19,6 +20,7 @@ export function createApp() {
   const env = getEnv();
 
   app.disable('x-powered-by');
+  app.use(securityHeaders);
   app.use(cors({ origin: env.clientUrl }));
   app.use(express.json({ limit: '1mb' }));
   app.use(apiRateLimit);

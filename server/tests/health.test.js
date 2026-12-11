@@ -15,6 +15,9 @@ describe('health endpoint', () => {
     const response = await request(createApp()).get('/api/health');
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ ok: true, service: 'vyralex-api', database: 'connected' });
+    expect(response.headers['x-content-type-options']).toBe('nosniff');
+    expect(response.headers['x-frame-options']).toBe('DENY');
+    expect(response.headers['content-security-policy']).toContain("frame-ancestors 'none'");
   });
 });
 
