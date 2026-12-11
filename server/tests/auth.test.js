@@ -31,6 +31,14 @@ describe('authentication endpoint', () => {
     expect(response.body.code).toBe('VALIDATION_ERROR');
   });
 
+  test('validates password reset request and confirmation payloads', async () => {
+    const requestResponse = await request(createApp()).post('/api/auth/password-reset/request').send({ email: 'invalid' });
+    const confirmResponse = await request(createApp()).post('/api/auth/password-reset/confirm').send({ token: 'short', password: 'short' });
+    expect(requestResponse.status).toBe(422);
+    expect(confirmResponse.status).toBe(422);
+    expect(queryMock).not.toHaveBeenCalled();
+  });
+
   test('returns a JWT for valid credentials', async () => {
     queryMock
       .mockResolvedValueOnce({ rows: [{ id: 1, nombre: 'Demo', email: 'demo@example.com', password_hash: 'hash', empresa_id: 1, rol: 'Administrador' }] })

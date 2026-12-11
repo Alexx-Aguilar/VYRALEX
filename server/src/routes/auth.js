@@ -7,11 +7,38 @@ import { getEnv } from '../config/env.js';
 import { query } from '../config/db.js';
 import { authenticate } from '../middlewares/auth.js';
 import { recordAudit } from '../services/audit.js';
+import { confirmPasswordReset, createPasswordReset, PasswordResetConfigurationError } from '../services/passwordReset.js';
 
 const router = Router();
 const loginSchema = z.object({
   email: z.string().email(),
   password: z.string().min(8)
+});
+const resetRequestSchema = z.object({ email: z.string().email() });
+const resetConfirmSchema = z.object({ token: z.string().min(32), password: z.string().min(8).max(128) });
+
+router.post('/password-reset/request', async (req, res, next) => {
+  try {
+    const parsed = resetRequestSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(422).json({ ok: false, code: 'VALIDATION_ERROR', message: 'Correo inválido' });
+    const result = await createPasswordReset(parsed.data.email);
+    if (result.developmentToken) return res.status(202).json({ ok: true, message: 'Solicitud registrada en modo desarrollo', developmentToken: result.developmentToken });
+    res.status(202).json({ ok: true, message: 'Si el correo existe, recibirás instrucciones de recuperación' });
+  } catch (error) {
+    if (error instanceof PasswordResetConfigurationError) return res.status(503).json({ ok: false, code: error.code, message: error.message });
+    next(error);
+  }
+});
+
+router.post('/password-reset/confirm', async (req, res, next) => {
+  try {
+    const parsed = resetConfirmSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(422).json({ ok: false, code: 'VALIDATION_ERROR', message: 'Token o contraseña inválidos' });
+    const passwordHash = await bcrypt.hash(parsed.data.password, 12);
+    const confirmed = await confirmPasswordReset(parsed.data.token, passwordHash);
+    if (!confirmed) return res.status(400).json({ ok: false, code: 'INVALID_RESET_TOKEN', message: 'El token es inválido, usado o expiró' });
+    res.json({ ok: true, message: 'Contraseña actualizada. Inicia sesión nuevamente.' });
+  } catch (error) { next(error); }
 });
 
 router.post('/login', async (req, res, next) => {
