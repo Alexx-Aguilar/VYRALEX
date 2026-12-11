@@ -108,6 +108,14 @@ describe('role authorization', () => {
     expect(queryMock).toHaveBeenCalledWith(expect.stringContaining('WHERE id = $3'), expect.arrayContaining(['aprobada', null, '16', 2, 'Ventas']));
   });
 
+  test('rejects an invalid human review payload', async () => {
+    verifyMock.mockReturnValue({ sub: 2, role: 'Ventas', empresaId: 1, name: 'Ventas Demo' });
+    const response = await request(createApp()).patch('/api/agentes/ejecuciones/16').set('Authorization', 'Bearer valid-token').send({ estado: 'publicada', salidaJson: 'not-an-object' });
+    expect(response.status).toBe(422);
+    expect(response.body.code).toBe('VALIDATION_ERROR');
+    expect(queryMock).not.toHaveBeenCalled();
+  });
+
   test('allows sales to register a sale for its company', async () => {
     verifyMock.mockReturnValue({ sub: 2, role: 'Ventas', empresaId: 1, name: 'Ventas Demo' });
     queryMock.mockResolvedValue({ rowCount: 1, rows: [{ id: 12, oportunidad_id: 4, monto: '50000', moneda: 'CRC' }] });

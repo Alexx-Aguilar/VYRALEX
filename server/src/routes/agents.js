@@ -6,6 +6,11 @@ import { runAgentProvider, AiProviderConfigurationError } from '../services/aiPr
 
 const router = Router();
 
+const reviewSchema = z.object({
+  estado: z.enum(['aprobada', 'editada', 'descartada']),
+  salidaJson: z.record(z.unknown()).optional()
+});
+
 const agents = [
   { code: 'AG-01', name: 'Marketing Strategist', roles: ['Marketing'], shape: 'Octaedro facetado', material: 'Cristal violeta', description: 'Propone estrategias de marketing según objetivos, presupuesto y canal.' },
   { code: 'AG-02', name: 'Content Creator', roles: ['Marketing'], shape: 'Dos anillos entrelazados', material: 'Metal líquido plata', description: 'Genera borradores de texto y variantes para contenido.' },
@@ -50,9 +55,9 @@ router.post('/:code/ejecutar', async (req, res, next) => {
 
 router.patch('/ejecuciones/:id', async (req, res, next) => {
   try {
-    const allowed = ['aprobada', 'editada', 'descartada'];
-    if (!allowed.includes(req.body.estado)) return res.status(422).json({ ok: false, code: 'VALIDATION_ERROR', message: 'Estado de revisión inválido' });
-    const result = await query('UPDATE ejecuciones_agentes_ia SET estado = $1, salida_json = COALESCE($2::jsonb, salida_json), revisado_en = now() WHERE id = $3 AND (usuario_id = $4 OR $5 = \'Administrador\') RETURNING id, agente_codigo, estado, salida_json, revisado_en', [req.body.estado, req.body.salidaJson ? JSON.stringify(req.body.salidaJson) : null, req.params.id, req.user.sub, req.user.role]);
+    const parsed = reviewSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(422).json({ ok: false, code: 'VALIDATION_ERROR', message: 'Estado o salida de revisión inválidos' });
+    const result = await query('UPDATE ejecuciones_agentes_ia SET estado = $1, salida_json = COALESCE($2::jsonb, salida_json), revisado_en = now() WHERE id = $3 AND (usuario_id = $4 OR $5 = \'Administrador\') RETURNING id, agente_codigo, estado, salida_json, revisado_en', [parsed.data.estado, parsed.data.salidaJson ? JSON.stringify(parsed.data.salidaJson) : null, req.params.id, req.user.sub, req.user.role]);
     if (!result.rowCount) return res.status(404).json({ ok: false, code: 'NOT_FOUND', message: 'Ejecución no encontrada o sin permiso' });
     res.json({ ok: true, data: result.rows[0] });
   } catch (error) { next(error); }
