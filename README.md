@@ -16,6 +16,29 @@ Implementación inicial en desarrollo, alineada con el alcance académico confir
 
 Continúan pendientes o parciales: ventas completas, integración BCCR con credenciales oficiales, automatizaciones n8n, dashboards avanzados y despliegue.
 
+## Arquitectura del repositorio
+
+```text
+VYRALEX/
+├── client/                  # Frontend React/Vite y experiencia visual 3D
+│   └── src/
+│       ├── components/      # Intelligence Universe, Dock y motores visuales
+│       ├── main.jsx         # Rutas y composición principal
+│       └── styles.css       # Sistema visual responsive
+├── server/                  # Backend Node.js/Express
+│   ├── src/
+│   │   ├── config/          # PostgreSQL y variables de entorno
+│   │   ├── middlewares/     # Auth, roles, rate limit y seguridad
+│   │   ├── routes/          # Endpoints REST por módulo
+│   │   └── services/        # IA y BCCR
+│   └── tests/               # Jest y Supertest
+├── database/                # Esquema, seed y migraciones SQL ordenadas
+├── docs/                    # Anteproyecto e informes académicos
+└── README.md
+```
+
+El frontend y el backend se ejecutan como workspaces independientes y se comunican exclusivamente mediante la API HTTP. Las credenciales permanecen en `.env`, fuera del control de versiones.
+
 ## Tecnologías
 
 - React, Vite, JavaScript y React Router
