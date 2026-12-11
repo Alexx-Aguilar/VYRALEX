@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Float, Line, Sparkles } from '@react-three/drei';
+import { Float, Line, Sparkles, useReducedMotion } from '@react-three/drei';
 
 const palettes = ['#a988ff', '#53e0dc', '#c4b2ff', '#8b6cff', '#d9d0ff', '#43cbd0', '#e9e1ff', '#6ed8d3'];
 const positions = [[-2.8, 1.15, 0], [-0.95, 1.65, -0.2], [0.95, 1.65, -0.2], [2.8, 1.15, 0], [-2.8, -1.15, 0], [-0.95, -1.65, -0.2], [0.95, -1.65, -0.2], [2.8, -1.15, 0]];
@@ -25,13 +25,14 @@ function SelectionHalo({ color, selected }) {
 
 function AgentNode({ agent, index, selected, onSelect }) {
   const ref = useRef();
+  const reducedMotion = useReducedMotion();
   const color = palettes[index];
   useFrame((state) => {
-    if (!ref.current) return;
+    if (!ref.current || reducedMotion) return;
     ref.current.rotation.y += .008 + index * .001;
     ref.current.position.y = positions[index][1] + Math.sin(state.clock.elapsedTime * 1.2 + index) * .055;
   });
-  return <group ref={ref} position={positions[index]} onClick={(event) => { event.stopPropagation(); onSelect(agent); }} onPointerOver={() => { document.body.style.cursor = 'pointer'; }} onPointerOut={() => { document.body.style.cursor = 'default'; }}><SelectionHalo color={color} selected={selected} /><Float speed={1.2 + index * .08} floatIntensity={selected ? .3 : .12}><AgentShape index={index} color={color} selected={selected} /></Float><pointLight color={color} intensity={selected ? 1.2 : .22} distance={2} /></group>;
+  return <group ref={ref} position={positions[index]} onClick={(event) => { event.stopPropagation(); onSelect(agent); }} onPointerOver={() => { document.body.style.cursor = 'pointer'; }} onPointerOut={() => { document.body.style.cursor = 'default'; }}><SelectionHalo color={color} selected={selected} /><Float speed={reducedMotion ? 0 : 1.2 + index * .08} floatIntensity={reducedMotion ? 0 : selected ? .3 : .12}><AgentShape index={index} color={color} selected={selected} /></Float><pointLight color={color} intensity={selected ? 1.2 : .22} distance={2} /></group>;
 }
 
 function CameraFocus({ selected }) {
