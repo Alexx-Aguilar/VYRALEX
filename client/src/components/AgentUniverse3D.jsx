@@ -1,9 +1,21 @@
 import React, { useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Float, Line, Sparkles, useReducedMotion } from '@react-three/drei';
+import { Float, Line, Sparkles } from '@react-three/drei';
 
 const palettes = ['#a988ff', '#53e0dc', '#c4b2ff', '#8b6cff', '#d9d0ff', '#43cbd0', '#e9e1ff', '#6ed8d3'];
 const positions = [[-2.8, 1.15, 0], [-0.95, 1.65, -0.2], [0.95, 1.65, -0.2], [2.8, 1.15, 0], [-2.8, -1.15, 0], [-0.95, -1.65, -0.2], [0.95, -1.65, -0.2], [2.8, -1.15, 0]];
+
+function useReducedMotionPreference() {
+  const [reducedMotion, setReducedMotion] = React.useState(false);
+  React.useEffect(() => {
+    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setReducedMotion(mediaQuery.matches);
+    update();
+    mediaQuery.addEventListener?.('change', update);
+    return () => mediaQuery.removeEventListener?.('change', update);
+  }, []);
+  return reducedMotion;
+}
 
 function AgentShape({ index, color, selected }) {
   const scale = selected ? 1.35 : 1;
@@ -25,7 +37,7 @@ function SelectionHalo({ color, selected }) {
 
 function AgentNode({ agent, index, selected, onSelect }) {
   const ref = useRef();
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = useReducedMotionPreference();
   const color = palettes[index];
   useFrame((state) => {
     if (!ref.current || reducedMotion) return;
