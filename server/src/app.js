@@ -11,7 +11,7 @@ import dashboardRouter from './routes/dashboard.js';
 import agentsRouter from './routes/agents.js';
 import salesRouter from './routes/sales.js';
 import bccrRouter from './routes/bccr.js';
-import { apiRateLimit } from './middlewares/rateLimit.js';
+import { apiRateLimit, loginRateLimit } from './middlewares/rateLimit.js';
 import { securityHeaders } from './middlewares/securityHeaders.js';
 import { notFound, errorHandler } from './middlewares/errorHandler.js';
 
@@ -25,6 +25,7 @@ export function createApp() {
   app.use(express.json({ limit: '1mb' }));
   app.use(apiRateLimit);
   app.use('/api', healthRouter);
+  app.use('/api/auth/login', loginRateLimit);
   app.use('/api/auth', authRouter);
   app.use('/api/campanas', campaignsRouter);
   app.use('/api/prospectos', prospectsRouter);
