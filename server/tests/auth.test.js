@@ -34,6 +34,7 @@ describe('authentication endpoint', () => {
   test('returns a JWT for valid credentials', async () => {
     queryMock
       .mockResolvedValueOnce({ rows: [{ id: 1, nombre: 'Demo', email: 'demo@example.com', password_hash: 'hash', empresa_id: 1, rol: 'Administrador' }] })
+      .mockResolvedValueOnce({ rowCount: 1, rows: [] })
       .mockResolvedValueOnce({ rowCount: 1, rows: [] });
     compareMock.mockResolvedValue(true);
     signMock.mockReturnValue('test-token');
@@ -61,6 +62,7 @@ describe('authentication endpoint', () => {
     verifyMock.mockReturnValue({ sub: 1, role: 'Administrador', empresaId: 1, name: 'Demo', jti: '11111111-1111-1111-1111-111111111111' });
     queryMock
       .mockResolvedValueOnce({ rowCount: 1, rows: [{ id: 1 }] })
+      .mockResolvedValueOnce({ rowCount: 1, rows: [] })
       .mockResolvedValueOnce({ rowCount: 1, rows: [] });
 
     const response = await request(createApp()).post('/api/auth/logout').set('Authorization', 'Bearer valid-token');

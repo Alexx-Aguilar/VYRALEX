@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { getEnv } from '../config/env.js';
 import { query } from '../config/db.js';
 import { authenticate } from '../middlewares/auth.js';
+import { recordAudit } from '../services/audit.js';
 
 const router = Router();
 const loginSchema = z.object({
@@ -43,6 +44,7 @@ router.post('/login', async (req, res, next) => {
     );
     const decoded = jwt.decode(token);
     await query('INSERT INTO sesiones_jwt (usuario_id, jti, expira_en) VALUES ($1, $2, to_timestamp($3))', [user.id, jti, decoded.exp]);
+    await recordAudit({ userId: user.id, action: 'login_exitoso', entity: 'sesion', details: { jti } });
 
     return res.json({ ok: true, token, user: { id: user.id, name: user.nombre, email: user.email, role: user.rol } });
   } catch (error) {
@@ -57,6 +59,7 @@ router.get('/me', authenticate, (req, res) => {
 router.post('/logout', authenticate, async (req, res, next) => {
   try {
     await query('UPDATE sesiones_jwt SET revocado_en = now() WHERE jti = $1 AND usuario_id = $2 AND revocado_en IS NULL', [req.user.jti, req.user.sub]);
+    await recordAudit({ userId: req.user.sub, action: 'logout', entity: 'sesion', details: { jti: req.user.jti } });
     res.status(204).send();
   } catch (error) {
     next(error);
