@@ -8,10 +8,11 @@ const queryMock = jest.fn();
 const compareMock = jest.fn();
 const signMock = jest.fn();
 const decodeMock = jest.fn();
+const verifyMock = jest.fn();
 
 jest.unstable_mockModule('../src/config/db.js', () => ({ query: queryMock }));
 jest.unstable_mockModule('bcryptjs', () => ({ default: { compare: compareMock } }));
-jest.unstable_mockModule('jsonwebtoken', () => ({ default: { sign: signMock, decode: decodeMock, verify: jest.fn() } }));
+jest.unstable_mockModule('jsonwebtoken', () => ({ default: { sign: signMock, decode: decodeMock, verify: verifyMock } }));
 
 const { createApp } = await import('../src/app.js');
 
@@ -21,6 +22,7 @@ describe('authentication endpoint', () => {
     compareMock.mockReset();
     signMock.mockReset();
     decodeMock.mockReset();
+    verifyMock.mockReset();
   });
 
   test('rejects an invalid request body', async () => {
@@ -53,5 +55,17 @@ describe('authentication endpoint', () => {
 
     expect(response.status).toBe(401);
     expect(response.body.code).toBe('INVALID_CREDENTIALS');
+  });
+
+  test('revokes an authenticated session on logout', async () => {
+    verifyMock.mockReturnValue({ sub: 1, role: 'Administrador', empresaId: 1, name: 'Demo', jti: '11111111-1111-1111-1111-111111111111' });
+    queryMock
+      .mockResolvedValueOnce({ rowCount: 1, rows: [{ id: 1 }] })
+      .mockResolvedValueOnce({ rowCount: 1, rows: [] });
+
+    const response = await request(createApp()).post('/api/auth/logout').set('Authorization', 'Bearer valid-token');
+
+    expect(response.status).toBe(204);
+    expect(queryMock).toHaveBeenCalledWith(expect.stringContaining('UPDATE sesiones_jwt'), ['11111111-1111-1111-1111-111111111111', 1]);
   });
 });
