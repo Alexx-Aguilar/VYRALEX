@@ -116,6 +116,28 @@ describe('role authorization', () => {
     expect(queryMock).not.toHaveBeenCalled();
   });
 
+  test('records privacy consent and audit entry', async () => {
+    verifyMock.mockReturnValue({ sub: 2, role: 'Ventas', empresaId: 1, name: 'Ventas Demo' });
+    queryMock
+      .mockResolvedValueOnce({ rowCount: 1, rows: [{ id: 21, tipo: 'privacidad', aceptado: true, version: '1.0' }] })
+      .mockResolvedValueOnce({ rowCount: 1, rows: [] });
+    const response = await request(createApp()).post('/api/privacy/consentimientos').set('Authorization', 'Bearer valid-token').send({ tipo: 'privacidad', aceptado: true, version: '1.0' });
+    expect(response.status).toBe(201);
+    expect(response.body.data.tipo).toBe('privacidad');
+    expect(queryMock).toHaveBeenCalledTimes(2);
+  });
+
+  test('registers an account deletion request without deleting data immediately', async () => {
+    verifyMock.mockReturnValue({ sub: 2, role: 'Ventas', empresaId: 1, name: 'Ventas Demo' });
+    queryMock
+      .mockResolvedValueOnce({ rowCount: 1, rows: [{ id: 22, estado: 'pendiente' }] })
+      .mockResolvedValueOnce({ rowCount: 1, rows: [] });
+    const response = await request(createApp()).post('/api/privacy/solicitud-eliminacion').set('Authorization', 'Bearer valid-token').send({ motivo: 'Solicitud del titular' });
+    expect(response.status).toBe(202);
+    expect(response.body.data.estado).toBe('pendiente');
+    expect(queryMock.mock.calls[0][0]).toContain('INSERT INTO solicitudes_eliminacion_cuenta');
+  });
+
   test('allows sales to register a sale for its company', async () => {
     verifyMock.mockReturnValue({ sub: 2, role: 'Ventas', empresaId: 1, name: 'Ventas Demo' });
     queryMock.mockResolvedValue({ rowCount: 1, rows: [{ id: 12, oportunidad_id: 4, monto: '50000', moneda: 'CRC' }] });
