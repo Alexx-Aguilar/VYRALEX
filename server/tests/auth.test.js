@@ -7,10 +7,11 @@ process.env.JWT_SECRET = 'test-secret';
 const queryMock = jest.fn();
 const compareMock = jest.fn();
 const signMock = jest.fn();
+const decodeMock = jest.fn();
 
 jest.unstable_mockModule('../src/config/db.js', () => ({ query: queryMock }));
 jest.unstable_mockModule('bcryptjs', () => ({ default: { compare: compareMock } }));
-jest.unstable_mockModule('jsonwebtoken', () => ({ default: { sign: signMock, verify: jest.fn() } }));
+jest.unstable_mockModule('jsonwebtoken', () => ({ default: { sign: signMock, decode: decodeMock, verify: jest.fn() } }));
 
 const { createApp } = await import('../src/app.js');
 
@@ -19,6 +20,7 @@ describe('authentication endpoint', () => {
     queryMock.mockReset();
     compareMock.mockReset();
     signMock.mockReset();
+    decodeMock.mockReset();
   });
 
   test('rejects an invalid request body', async () => {
@@ -28,9 +30,12 @@ describe('authentication endpoint', () => {
   });
 
   test('returns a JWT for valid credentials', async () => {
-    queryMock.mockResolvedValue({ rows: [{ id: 1, nombre: 'Demo', email: 'demo@example.com', password_hash: 'hash', empresa_id: 1, rol: 'Administrador' }] });
+    queryMock
+      .mockResolvedValueOnce({ rows: [{ id: 1, nombre: 'Demo', email: 'demo@example.com', password_hash: 'hash', empresa_id: 1, rol: 'Administrador' }] })
+      .mockResolvedValueOnce({ rowCount: 1, rows: [] });
     compareMock.mockResolvedValue(true);
     signMock.mockReturnValue('test-token');
+    decodeMock.mockReturnValue({ exp: 1893456000 });
 
     const response = await request(createApp()).post('/api/auth/login').send({ email: 'demo@example.com', password: 'password' });
 

@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
@@ -34,11 +35,14 @@ router.post('/login', async (req, res, next) => {
     }
 
     const env = getEnv();
+    const jti = randomUUID();
     const token = jwt.sign(
-      { sub: user.id, role: user.rol, empresaId: user.empresa_id, name: user.nombre },
+      { sub: user.id, role: user.rol, empresaId: user.empresa_id, name: user.nombre, jti },
       env.jwtSecret,
       { expiresIn: env.jwtExpiresIn }
     );
+    const decoded = jwt.decode(token);
+    await query('INSERT INTO sesiones_jwt (usuario_id, jti, expira_en) VALUES ($1, $2, to_timestamp($3))', [user.id, jti, decoded.exp]);
 
     return res.json({ ok: true, token, user: { id: user.id, name: user.nombre, email: user.email, role: user.rol } });
   } catch (error) {
@@ -48,6 +52,15 @@ router.post('/login', async (req, res, next) => {
 
 router.get('/me', authenticate, (req, res) => {
   res.json({ ok: true, user: req.user });
+});
+
+router.post('/logout', authenticate, async (req, res, next) => {
+  try {
+    await query('UPDATE sesiones_jwt SET revocado_en = now() WHERE jti = $1 AND usuario_id = $2 AND revocado_en IS NULL', [req.user.jti, req.user.sub]);
+    res.status(204).send();
+  } catch (error) {
+    next(error);
+  }
 });
 
 export default router;

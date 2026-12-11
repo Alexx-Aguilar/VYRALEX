@@ -49,6 +49,9 @@ Crea una base de datos local llamada `vyralex_dev` y ejecuta, en este orden, des
 ```sql
 -- database/01_schema.sql
 -- database/02_seed.sql
+-- database/03_ai_executions.sql
+-- database/04_sales.sql
+-- database/05_security_sessions.sql
 ```
 
 Los datos del seed son únicamente de demostración. Cambia cualquier credencial antes de usar el sistema con información real.
