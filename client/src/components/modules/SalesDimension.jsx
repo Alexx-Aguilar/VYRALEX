@@ -22,7 +22,7 @@ const PIPELINE_STAGES = [
   { id: 4, key: 'ganado', title: 'Cierre', color: '#10b981' }
 ];
 
-export default function SalesDimension({ subView, onChangeSubView }) {
+export default function SalesDimension({ subView, onChangeSubView, role }) {
   const [opportunities, setOpportunities] = useState([]);
   const [prospects, setProspects] = useState([]);
   const [clients, setClients] = useState([]);
@@ -39,7 +39,64 @@ export default function SalesDimension({ subView, onChangeSubView }) {
   const [clientForm, setClientForm] = useState({ nombre: '', email: '', telefono: '' });
   const [saleForm, setSaleForm] = useState({ oportunidadId: '', clienteId: '', monto: '', moneda: 'CRC', tipoCambio: '' });
   const [cxNotes, setCxNotes] = useState([]);
-  const [cxInput, setCxInput] = useState({ client: '', subject: '', priority: 'Media' });
+  const [opinions, setOpinions] = useState([]);
+  const [cxInput, setCxInput] = useState({ clienteId: '', asunto: '', prioridad: 'Media' });
+  const [opinionInput, setOpinionInput] = useState({ clienteId: '', puntuacion: '5', comentario: '' });
+  const [cxLoading, setCxLoading] = useState(false);
+  const canViewCX = ['Administrador', 'Ventas', 'Gerencia'].includes(role);
+  const canManageCX = ['Administrador', 'Ventas'].includes(role);
+
+  async function loadCX() {
+    setCxLoading(true);
+    try {
+      const [consultas, opiniones] = await Promise.all([
+        apiRequest('/cx/consultas'), apiRequest('/cx/opiniones')
+      ]);
+      setCxNotes(consultas.data || []);
+      setOpinions(opiniones.data || []);
+    } catch (error) {
+      setStatusMsg(error.message);
+    } finally {
+      setCxLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    if (subView === 'atencion' && canViewCX) loadCX();
+  }, [subView, role]);
+
+  async function createConsultation(event) {
+    event.preventDefault();
+    try {
+      await apiRequest('/cx/consultas', { method: 'POST', body: JSON.stringify({
+        clienteId: Number(cxInput.clienteId), asunto: cxInput.asunto.trim(), prioridad: cxInput.prioridad
+      }) });
+      setCxInput({ clienteId: '', asunto: '', prioridad: 'Media' });
+      setStatusMsg('Consulta registrada.');
+      await loadCX();
+    } catch (error) { setStatusMsg(error.message); }
+  }
+
+  async function updateConsultation(id, estado) {
+    try {
+      await apiRequest(`/cx/consultas/${id}`, { method: 'PATCH', body: JSON.stringify({ estado }) });
+      setStatusMsg('Estado de la consulta actualizado.');
+      await loadCX();
+    } catch (error) { setStatusMsg(error.message); }
+  }
+
+  async function createOpinion(event) {
+    event.preventDefault();
+    try {
+      await apiRequest('/cx/opiniones', { method: 'POST', body: JSON.stringify({
+        clienteId: Number(opinionInput.clienteId), puntuacion: Number(opinionInput.puntuacion),
+        comentario: opinionInput.comentario.trim()
+      }) });
+      setOpinionInput({ clienteId: '', puntuacion: '5', comentario: '' });
+      setStatusMsg('Opinión registrada.');
+      await loadCX();
+    } catch (error) { setStatusMsg(error.message); }
+  }
 
   async function loadAll() {
     try {
@@ -608,74 +665,79 @@ export default function SalesDimension({ subView, onChangeSubView }) {
 
       {/* CUSTOMER EXPERIENCE VIEW */}
       {subView === 'atencion' && (
-        <div className="vx-cards-2col">
-          <article className="vx-glass-card vx-panel-card">
-            <div className="vx-panel-head">
-              <div>
-                <h3>Centro de atención (Customer Experience)</h3>
-                <small>Consultas, prioridad y satisfacción · Apoyo con AG-05</small>
-              </div>
-              <span className="vx-demo-pill">Vista prototipo CX</span>
-            </div>
-            <div className="vx-activity-list">
-              {cxNotes.length === 0 && <p className="vx-muted-sm">Sin consultas en esta vista. El módulo aún no guarda datos en PostgreSQL.</p>}
-              {cxNotes.map((item) => (
-                <div key={item.id} className="vx-activity-item">
-                  <span className="vx-activity-icon tone-cyan"><MessageSquareHeart size={15} /></span>
-                  <div className="vx-activity-text">
-                    <strong>{item.client} — {item.subject}</strong>
-                    <small>Prioridad: {item.priority} · Estado: {item.status} · Solo en esta sesión</small>
-                  </div>
+        !canViewCX ? <p className="vx-muted-sm">Tu rol no tiene acceso a atención al cliente.</p> : (
+          <div>
+            <div className="vx-cards-2col">
+              <article className="vx-glass-card vx-panel-card">
+                <h3>Consultas de clientes</h3>
+                <p className="vx-muted-sm">Prioridad y estado registrados en PostgreSQL.</p>
+                {cxLoading && <p role="status">Cargando consultas…</p>}
+                {!cxLoading && cxNotes.length === 0 && <p className="vx-muted-sm">Todavía no hay consultas registradas.</p>}
+                <div className="vx-activity-list">
+                  {cxNotes.map((item) => <div key={item.id} className="vx-activity-item">
+                    <span className="vx-activity-icon tone-cyan"><MessageSquareHeart size={15} /></span>
+                    <div className="vx-activity-text">
+                      <strong>{item.cliente} — {item.asunto}</strong>
+                      <small>Prioridad: {item.prioridad} · Estado: {item.estado}</small>
+                      {canManageCX && <select aria-label={`Estado de consulta ${item.id}`} value={item.estado}
+                        onChange={(e) => updateConsultation(item.id, e.target.value)}>
+                        <option>Abierta</option><option>En seguimiento</option><option>Resuelta</option>
+                      </select>}
+                    </div>
+                  </div>)}
                 </div>
-              ))}
+              </article>
+              {canManageCX && <article className="vx-glass-card vx-panel-card">
+                <h3>Registrar consulta</h3>
+                {clients.length === 0 && <p className="vx-muted-sm">Primero registra un cliente.</p>}
+                <form className="vx-compact-form" onSubmit={createConsultation}>
+                  <label className="vx-field"><span>Cliente</span><select required value={cxInput.clienteId}
+                    onChange={(e) => setCxInput({ ...cxInput, clienteId: e.target.value })}>
+                    <option value="">Seleccionar cliente</option>
+                    {clients.map((client) => <option key={client.id} value={client.id}>{client.nombre}</option>)}
+                  </select></label>
+                  <label className="vx-field"><span>Asunto</span><input required minLength={5} maxLength={240}
+                    value={cxInput.asunto} onChange={(e) => setCxInput({ ...cxInput, asunto: e.target.value })} /></label>
+                  <label className="vx-field"><span>Prioridad</span><select value={cxInput.prioridad}
+                    onChange={(e) => setCxInput({ ...cxInput, prioridad: e.target.value })}>
+                    <option>Alta</option><option>Media</option><option>Baja</option>
+                  </select></label>
+                  <button type="submit" className="vx-btn vx-btn-primary" disabled={!clients.length}>
+                    <CheckCircle2 size={15} /> Guardar consulta
+                  </button>
+                </form>
+              </article>}
             </div>
-          </article>
-          <article className="vx-glass-card vx-panel-card">
-            <h3>Borrador local de consulta</h3>
-            <p className="vx-muted-sm">Esta vista es un prototipo: la información no se guarda en PostgreSQL.</p>
-            <form
-              className="vx-compact-form"
-              onSubmit={(e) => {
-                e.preventDefault();
-                setCxNotes((prev) => [{ id: Date.now(), ...cxInput, status: 'Borrador' }, ...prev]);
-                setCxInput({ client: '', subject: '', priority: 'Media' });
-              }}
-            >
-              <label className="vx-field">
-                <span>Cliente</span>
-                <input
-                  required
-                  value={cxInput.client}
-                  onChange={(e) => setCxInput({ ...cxInput, client: e.target.value })}
-                  placeholder="Nombre del cliente"
-                />
-              </label>
-              <label className="vx-field">
-                <span>Asunto de la consulta</span>
-                <input
-                  required
-                  value={cxInput.subject}
-                  onChange={(e) => setCxInput({ ...cxInput, subject: e.target.value })}
-                  placeholder="Detalle breve..."
-                />
-              </label>
-              <label className="vx-field">
-                <span>Prioridad</span>
-                <select
-                  value={cxInput.priority}
-                  onChange={(e) => setCxInput({ ...cxInput, priority: e.target.value })}
-                >
-                  <option>Alta</option>
-                  <option>Media</option>
-                  <option>Baja</option>
-                </select>
-              </label>
-              <button type="submit" className="vx-btn vx-btn-primary">
-                <CheckCircle2 size={15} /> Añadir a vista local
-              </button>
-            </form>
-          </article>
-        </div>
+            <div className="vx-cards-2col">
+              <article className="vx-glass-card vx-panel-card">
+                <h3>Opiniones de clientes</h3>
+                {!cxLoading && opinions.length === 0 && <p className="vx-muted-sm">Todavía no hay opiniones registradas.</p>}
+                <div className="vx-activity-list">{opinions.map((item) => <div key={item.id} className="vx-activity-item">
+                  <span className="vx-activity-icon tone-violet"><MessageSquareHeart size={15} /></span>
+                  <div className="vx-activity-text"><strong>{item.cliente} · {item.puntuacion}/5</strong><small>{item.comentario}</small></div>
+                </div>)}</div>
+              </article>
+              {canManageCX && <article className="vx-glass-card vx-panel-card">
+                <h3>Registrar opinión recibida</h3>
+                <p className="vx-muted-sm">Registra únicamente valoraciones reales comunicadas por el cliente.</p>
+                <form className="vx-compact-form" onSubmit={createOpinion}>
+                  <label className="vx-field"><span>Cliente</span><select required value={opinionInput.clienteId}
+                    onChange={(e) => setOpinionInput({ ...opinionInput, clienteId: e.target.value })}>
+                    <option value="">Seleccionar cliente</option>
+                    {clients.map((client) => <option key={client.id} value={client.id}>{client.nombre}</option>)}
+                  </select></label>
+                  <label className="vx-field"><span>Puntuación</span><select value={opinionInput.puntuacion}
+                    onChange={(e) => setOpinionInput({ ...opinionInput, puntuacion: e.target.value })}>
+                    {[1, 2, 3, 4, 5].map((score) => <option key={score} value={score}>{score}/5</option>)}
+                  </select></label>
+                  <label className="vx-field"><span>Comentario</span><textarea required minLength={5} maxLength={2000}
+                    value={opinionInput.comentario} onChange={(e) => setOpinionInput({ ...opinionInput, comentario: e.target.value })} /></label>
+                  <button type="submit" className="vx-btn vx-btn-primary" disabled={!clients.length}>Guardar opinión</button>
+                </form>
+              </article>}
+            </div>
+          </div>
+        )
       )}
 
       {/* CREATION MODALS */}

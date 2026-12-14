@@ -158,6 +158,47 @@ describe('role authorization', () => {
     expect(queryMock.mock.calls[0][1]).toEqual([2]);
   });
 
+  test('rejects invalid customer consultation before touching the database', async () => {
+    verifyMock.mockReturnValue({ sub: 2, role: 'Ventas', empresaId: 1 });
+    const response = await request(createApp()).post('/api/cx/consultas')
+      .set('Authorization', 'Bearer valid-token').send({ clienteId: 3, asunto: 'No', prioridad: 'Alta' });
+    expect(response.status).toBe(422);
+    expect(queryMock).not.toHaveBeenCalled();
+  });
+
+  test('does not attach a consultation to another company customer', async () => {
+    verifyMock.mockReturnValue({ sub: 2, role: 'Ventas', empresaId: 1 });
+    queryMock.mockResolvedValue({ rowCount: 0, rows: [] });
+    const response = await request(createApp()).post('/api/cx/consultas')
+      .set('Authorization', 'Bearer valid-token')
+      .send({ clienteId: 99, asunto: 'Consulta de soporte', prioridad: 'Media' });
+    expect(response.status).toBe(404);
+    expect(queryMock.mock.calls[0][0]).toContain('c.empresa_id = $1');
+    expect(queryMock.mock.calls[0][1][0]).toBe(1);
+  });
+
+  test('updates only consultations owned by the current company', async () => {
+    verifyMock.mockReturnValue({ sub: 2, role: 'Ventas', empresaId: 2 });
+    queryMock.mockResolvedValue({ rowCount: 1, rows: [{ id: 3, estado: 'Resuelta' }] });
+    const response = await request(createApp()).patch('/api/cx/consultas/3')
+      .set('Authorization', 'Bearer valid-token').send({ estado: 'Resuelta' });
+    expect(response.status).toBe(200);
+    expect(queryMock.mock.calls[0][1]).toEqual(['Resuelta', 3, 2]);
+  });
+
+  test('validates opinions and lets management read only its company records', async () => {
+    verifyMock.mockReturnValue({ sub: 1, role: 'Gerencia', empresaId: 2 });
+    const denied = await request(createApp()).post('/api/cx/opiniones')
+      .set('Authorization', 'Bearer valid-token')
+      .send({ clienteId: 3, puntuacion: 5, comentario: 'Muy buena atención' });
+    expect(denied.status).toBe(403);
+    queryMock.mockResolvedValue({ rows: [{ id: 3, puntuacion: 5 }] });
+    const read = await request(createApp()).get('/api/cx/opiniones')
+      .set('Authorization', 'Bearer valid-token');
+    expect(read.status).toBe(200);
+    expect(queryMock.mock.calls[0][1]).toEqual([2]);
+  });
+
   test('filters the agent catalog by role', async () => {
     verifyMock.mockReturnValue({ sub: 1, role: 'Marketing', empresaId: 1, name: 'Marketing Demo' });
     const response = await request(createApp()).get('/api/agentes').set('Authorization', 'Bearer valid-token');

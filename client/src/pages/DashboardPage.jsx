@@ -98,6 +98,7 @@ export default function DashboardPage() {
           )}
           {activeModule === 'crm' && (
             <SalesDimension
+              role={user.role}
               subView={activeSubView}
               onChangeSubView={setActiveSubView}
             />

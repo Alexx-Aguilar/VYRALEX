@@ -16,7 +16,7 @@
 | Campañas por pasos | Implementado en código, pendiente de prueba manual | Objetivo, canal/formato, contenido, destino, aprobación y activación; migración 09 aplicada en `vyralex_dev` local; falta recorrido real en navegador |
 | Prospectos, clientes y oportunidades | Implementado parcialmente | CRUD y permisos; referencias entre empresas bloqueadas. El pipeline ya no rellena oportunidades ficticias cuando la base está vacía; falta auditoría manual completa |
 | Ventas | Implementado parcialmente | Registro, validación USD/CRC y requisito de oportunidad ganada; la interfaz no usa tasa BCCR ficticia y deshabilita ventas USD sin consulta válida; falta prueba manual integral |
-| Customer Experience | Prototipo, no persistente | La vista lo indica y no genera valoraciones ficticias; faltan RF-20/21 en PostgreSQL, API y frontend |
+| Customer Experience | Implementado parcialmente | RF-20/21: consultas, estado y opiniones persistidas, API con permisos y aislamiento por empresa; migración 11 aplicada localmente. Faltan recorrido manual autenticado y funciones adicionales del módulo |
 | BCCR | Implementado parcialmente | Servicio real, timeout y pruebas; requiere credenciales oficiales |
 | Ocho agentes IA | Implementado parcialmente | Ejecución, proveedores, historial y aprobación humana |
 | Proveedores IA cloud | Pendiente de validación real | Requiere claves Gemini, Groq y OpenRouter |
@@ -33,12 +33,13 @@
 
 ## Verificación actual
 
-- 7 suites y 44 pruebas aprobadas en el entorno local; las pruebas de rutas usan mocks y no sustituyen recorridos completos con PostgreSQL y n8n.
+- 7 suites y 48 pruebas aprobadas en el entorno local; las pruebas de rutas usan mocks y no sustituyen recorridos completos con PostgreSQL y n8n.
 - Build Vite aprobado. Hay advertencias de tamaño de bundles, sin fallo de compilación.
 - Se comprobó visualmente la landing y Showcase en navegador con WebGL; la verificación responsive autenticada queda pendiente.
 - La landing ahora abre Showcase directamente; no aparenta registrar solicitudes sin backend. Automation Engine dejó de mostrar la gráfica fija de demostración como actividad real. El CRM no muestra oportunidades ni tipo de cambio ficticios.
 - Migración 09 aplicada a `vyralex_dev`; columnas de campañas verificadas por lectura.
 - Migración 10 aplicada a `vyralex_dev`; falta configurar `N8N_COMPANY_ID` local y validar los tres workflows en n8n.
+- Migración 11 aplicada a `vyralex_dev`; consultas y opiniones requieren recorrido manual autenticado en el navegador.
 - La creación, edición, aprobación y activación aún requieren una prueba manual completa en navegador con un usuario autorizado.
 
 ## Regla de entrega

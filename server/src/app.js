@@ -13,6 +13,7 @@ import salesRouter from './routes/sales.js';
 import bccrRouter from './routes/bccr.js';
 import privacyRouter from './routes/privacy.js';
 import automationsRouter from './routes/automations.js';
+import customerExperienceRouter from './routes/customerExperience.js';
 import { apiRateLimit, loginRateLimit } from './middlewares/rateLimit.js';
 import { securityHeaders } from './middlewares/securityHeaders.js';
 import { notFound, errorHandler } from './middlewares/errorHandler.js';
@@ -39,6 +40,7 @@ export function createApp() {
   app.use('/api/bccr', bccrRouter);
   app.use('/api/privacy', privacyRouter);
   app.use('/api/automations', automationsRouter);
+  app.use('/api/cx', customerExperienceRouter);
   app.use(notFound);
   app.use(errorHandler);
   return app;

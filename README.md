@@ -82,9 +82,14 @@ Crea una base de datos local llamada `vyralex_dev` y ejecuta, en este orden, des
 -- database/08_password_reset.sql
 -- database/09_campaign_workflow.sql
 -- database/10_automation_runs.sql
+-- database/11_customer_experience.sql
 ```
 
 Los datos del seed son únicamente de demostración. Cambia cualquier credencial antes de usar el sistema con información real.
+
+### Atención al cliente
+
+La migración `database/11_customer_experience.sql` agrega consultas y opiniones asociadas a clientes de la empresa. En una instalación local de desarrollo, ejecuta `node --env-file=.env database/apply-local-migration.mjs 11_customer_experience.sql`; el comando solo admite `vyralex_dev` en localhost. En **CRM → Atención al cliente**, Administrador y Ventas pueden registrar consultas, actualizar su estado y registrar opiniones reales; Gerencia solo puede consultarlas. No se generan valoraciones de demostración. El asistente AG-05 no envía respuestas automáticamente.
 
 ### Integración n8n (en preparación)
 
