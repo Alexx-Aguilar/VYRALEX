@@ -5,7 +5,7 @@ import { authenticate, allowRoles } from '../middlewares/auth.js';
 
 const router = Router();
 const idSchema = z.coerce.number().int().positive();
-const optionalText = (max) => z.string().trim().max(max).optional().nullable();
+const optionalText = (min, max) => z.string().trim().min(min).max(max).optional().nullable();
 const campaignSchema = z.object({
   nombre: z.string().trim().min(2).max(150),
   canalId: z.number().int().positive(),
@@ -13,10 +13,10 @@ const campaignSchema = z.object({
   moneda: z.enum(['CRC', 'USD']),
   fechaInicio: z.string().date().optional().nullable(),
   fechaFin: z.string().date().optional().nullable(),
-  objetivo: optionalText(1000), audiencia: optionalText(1000),
-  kpiPrincipal: optionalText(160), formato: optionalText(160),
-  titular: optionalText(200), cuerpo: optionalText(10000), cta: optionalText(160),
-  plataforma: optionalText(160), destinoUrl: optionalText(500)
+  objetivo: optionalText(3, 1000), audiencia: optionalText(5, 1000),
+  kpiPrincipal: optionalText(3, 160), formato: optionalText(3, 160),
+  titular: optionalText(5, 200), cuerpo: optionalText(15, 10000), cta: optionalText(3, 160),
+  plataforma: optionalText(3, 160), destinoUrl: optionalText(3, 500)
 }).strict().refine((c) => !c.fechaInicio || !c.fechaFin || c.fechaFin >= c.fechaInicio, {
   path: ['fechaFin'], message: 'La fecha final debe ser posterior al inicio'
 });

@@ -54,6 +54,14 @@ describe('role authorization', () => {
     expect(queryMock.mock.calls[0][0]).toContain("'borrador'");
   });
 
+  test('rejects incomplete campaign content on the server', async () => {
+    verifyMock.mockReturnValue({ sub: 1, role: 'Marketing', empresaId: 1, name: 'Marketing Demo' });
+    const response = await request(createApp()).post('/api/campanas').set('Authorization', 'Bearer valid-token')
+      .send({ nombre: 'Campaña', canalId: 1, presupuesto: 100, moneda: 'CRC', cuerpo: 'Corto' });
+    expect(response.status).toBe(422);
+    expect(queryMock).not.toHaveBeenCalled();
+  });
+
   test('activation requires a complete approved campaign for the same company', async () => {
     verifyMock.mockReturnValue({ sub: 1, role: 'Marketing', empresaId: 1, name: 'Marketing Demo' });
     queryMock.mockResolvedValueOnce({ rowCount: 0, rows: [] })
