@@ -204,23 +204,41 @@ export function UniverseStageView({ agents, selectedCode, onSelect, className = 
  */
 export function AgentCardSculptureView({ agent, selected = false, hovered = false }) {
   const reducedMotion = useReducedMotionPreference();
+  const containerRef = useRef(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const element = containerRef.current;
+    if (!element) return;
+    if (!('IntersectionObserver' in window)) {
+      setVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), {
+      rootMargin: '120px', threshold: 0.01
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  const fallback = <span className="vx-agent-3d-fallback" role="status">Vista 3D no disponible</span>;
 
   return (
-    <View className="agent-card-3d-view">
-      <PerspectiveCamera makeDefault position={[0, 0.08, 2.55]} fov={36} />
-      <ambientLight intensity={0.7} color="#ddd6fe" />
-      <hemisphereLight color="#f5f3ff" groundColor="#090a14" intensity={1.15} />
-      <directionalLight position={[2.8, 3.5, 3.2]} color="#ffffff" intensity={3.4} />
-      <directionalLight position={[-3.2, 1.5, -1.5]} color={agent.accentColor || '#8b5cf6'} intensity={2.6} />
-      <pointLight position={[1.8, -1.2, 2.0]} color={agent.secondaryColor || '#23d9d2'} intensity={3.2} distance={6} />
-      <pointLight position={[-1.6, 1.8, 1.6]} color="#a78bfa" intensity={2.4} distance={6} />
-      <AgentSculptureMesh
-        code={agent.code}
-        selected={selected}
-        hovered={hovered}
-        reducedMotion={reducedMotion}
-      />
-    </View>
+    <div ref={containerRef} className="agent-card-3d-view" aria-label={`Escultura 3D de ${agent.name}`}>
+      {visible && <WebGLErrorBoundary fallback={fallback}>
+        <Canvas dpr={[1, 1.4]} frameloop={reducedMotion ? 'demand' : 'always'}
+          gl={{ alpha: true, antialias: true, powerPreference: 'low-power' }} fallback={fallback}>
+          <PerspectiveCamera makeDefault position={[0, 0.08, 2.55]} fov={36} />
+          <ambientLight intensity={0.7} color="#ddd6fe" />
+          <hemisphereLight color="#f5f3ff" groundColor="#090a14" intensity={1.15} />
+          <directionalLight position={[2.8, 3.5, 3.2]} color="#ffffff" intensity={3.4} />
+          <directionalLight position={[-3.2, 1.5, -1.5]} color={agent.accentColor || '#8b5cf6'} intensity={2.6} />
+          <pointLight position={[1.8, -1.2, 2.0]} color={agent.secondaryColor || '#23d9d2'} intensity={3.2} distance={6} />
+          <pointLight position={[-1.6, 1.8, 1.6]} color="#a78bfa" intensity={2.4} distance={6} />
+          <AgentSculptureMesh code={agent.code} selected={selected} hovered={hovered} reducedMotion={reducedMotion} />
+        </Canvas>
+      </WebGLErrorBoundary>}
+    </div>
   );
 }
 

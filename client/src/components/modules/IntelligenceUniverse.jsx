@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Check,
   CheckCircle2,
@@ -13,10 +13,7 @@ import {
 } from 'lucide-react';
 import { AGENTS_CATALOG } from '../../data/agentsCatalog.js';
 import { apiRequest } from '../../lib/api.js';
-import {
-  AgentCardSculptureView,
-  SharedUniverseCanvas
-} from '../AgentUniverse3D.jsx';
+import { AgentCardSculptureView } from '../AgentUniverse3D.jsx';
 
 function cleanText(value) {
   return String(value || '')
@@ -88,7 +85,6 @@ function OutputSections({ output }) {
 }
 
 export default function IntelligenceUniverse({ role, subView = 'universo', onExecutionsUpdated }) {
-  const universeContainerRef = useRef(null);
   const [selected, setSelected] = useState(null);
   const [hoveredCode, setHoveredCode] = useState(null);
   const [input, setInput] = useState('');
@@ -166,9 +162,7 @@ export default function IntelligenceUniverse({ role, subView = 'universo', onExe
     : 0;
 
   return (
-    <div ref={universeContainerRef} className="vx-module-wrap vx-universe-root">
-      {/* Single shared WebGL Canvas rendering both the 3D Stage & all 8 Sculpted Agent Cards */}
-      <SharedUniverseCanvas eventSource={universeContainerRef} />
+    <div className="vx-module-wrap vx-universe-root">
 
       <div className="vx-page-header">
         <div>
@@ -207,7 +201,7 @@ export default function IntelligenceUniverse({ role, subView = 'universo', onExe
       {(subView === 'universo' || !['ejecuciones', 'aprobaciones', 'conocimiento', 'metricas-ia'].includes(subView)) && (
         <>
           <div className="vx-universe-split">
-            {/* 4x2 sculpted 3D agent cards */}
+            {/* Sculpted 3D agent cards */}
             <section className="vx-agents-4x2" aria-label="Catálogo de ocho agentes de IA">
               {AGENTS_CATALOG.map((agent) => {
                 const authorized = agent.roles.includes(role);
@@ -217,6 +211,7 @@ export default function IntelligenceUniverse({ role, subView = 'universo', onExe
                   <article
                     key={agent.code}
                     className={`vx-glass-card vx-agent-sculpture-card ${isSelected ? 'is-selected' : ''} ${authorized ? 'is-auth' : 'is-restricted'}`}
+                    style={{ '--agent-accent': agent.accentColor }}
                     onMouseEnter={() => setHoveredCode(agent.code)}
                     onMouseLeave={() => setHoveredCode(null)}
                   >
@@ -227,7 +222,7 @@ export default function IntelligenceUniverse({ role, subView = 'universo', onExe
                       </span>
                     </div>
 
-                    {/* Live 3D Sculpture rendered inside the single Canvas */}
+                    {/* Live 3D sculpture rendered within this card */}
                     <div className="vx-agent-3d-slot">
                       <AgentCardSculptureView
                         agent={agent}
@@ -237,8 +232,9 @@ export default function IntelligenceUniverse({ role, subView = 'universo', onExe
                     </div>
 
                     <div className="vx-agent-card-body">
-                      <h3>{agent.shortName}</h3>
+                      <h3>{agent.name}</h3>
                       <p>{agent.subtitle}</p>
+                      <small>{agent.material}</small>
                     </div>
 
                     <div className="vx-agent-card-foot">

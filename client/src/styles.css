@@ -1945,37 +1945,12 @@ textarea:focus-visible {
 }
 
 /* =========================================================
-   INTELLIGENCE UNIVERSE (SINGLE CANVAS + 8 SCULPTURES)
+   INTELLIGENCE UNIVERSE · INDEPENDENT 3D AGENT CARDS
    ========================================================= */
 .vx-universe-root {
   position: relative;
   isolation: isolate;
   min-width: 0;
-}
-
-.universe-shared-canvas {
-  position: absolute !important;
-  inset: 0;
-  width: 100% !important;
-  height: 100% !important;
-  pointer-events: none;
-  z-index: 4;
-}
-
-.vx-universe-3d-fallback {
-  position: absolute;
-  z-index: 5;
-  top: 6rem;
-  left: 1rem;
-  max-width: 290px;
-  margin: 0;
-  padding: 0.75rem 0.9rem;
-  border: 1px solid var(--border-cyan);
-  border-radius: 12px;
-  background: var(--bg-glass-strong);
-  color: var(--text-secondary);
-  font-size: 0.8rem;
-  line-height: 1.5;
 }
 
 .vx-universe-split {
@@ -1987,32 +1962,49 @@ textarea:focus-visible {
 
 .vx-agents-4x2 {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(1rem, 1.7vw, 1.5rem);
   min-width: 0;
 }
 
 .vx-agent-sculpture-card {
   position: relative;
-  padding: 1rem;
+  padding: clamp(1.1rem, 1.5vw, 1.4rem);
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  gap: 0.7rem;
   min-width: 0;
-  min-height: 255px;
+  min-height: 335px;
   cursor: default;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--agent-accent) 29%, transparent);
+  background:
+    radial-gradient(circle at 50% 34%, color-mix(in srgb, var(--agent-accent) 19%, transparent), transparent 54%),
+    linear-gradient(150deg, rgba(28, 22, 49, 0.96), rgba(10, 12, 25, 0.98) 72%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 12px 30px rgba(0, 0, 0, 0.2);
   transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.vx-agent-sculpture-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--agent-accent), transparent);
+  opacity: 0.75;
+  pointer-events: none;
 }
 
 .vx-agent-sculpture-card:hover,
 .vx-agent-sculpture-card.is-selected {
-  transform: translateY(-3px);
-  border-color: rgba(167, 139, 250, 0.55);
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55), 0 0 24px rgba(124, 58, 237, 0.25);
+  transform: translateY(-4px);
+  border-color: color-mix(in srgb, var(--agent-accent) 70%, transparent);
+  box-shadow: 0 22px 40px rgba(0, 0, 0, 0.42), 0 0 24px color-mix(in srgb, var(--agent-accent) 25%, transparent);
 }
 
 .vx-agent-sculpture-card.is-restricted {
-  opacity: 0.84;
+  opacity: 1;
 }
 
 .vx-agent-card-top {
@@ -2042,17 +2034,27 @@ textarea:focus-visible {
 
 .vx-agent-3d-slot {
   position: relative;
-  flex: 0 0 132px;
+  flex: 0 0 155px;
   min-width: 0;
-  margin: 0.5rem 0;
+  margin: 0.2rem 0;
   border-radius: 12px;
-  background: radial-gradient(circle at 50% 45%, rgba(124, 58, 237, 0.16), transparent 72%);
+  background: radial-gradient(ellipse at 50% 60%, color-mix(in srgb, var(--agent-accent) 25%, transparent), transparent 69%);
   overflow: hidden;
 }
 
 .agent-card-3d-view {
   width: 100%;
   height: 100%;
+}
+
+.vx-agent-3d-fallback {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  text-align: center;
 }
 
 .vx-agent-card-body {
@@ -2062,22 +2064,33 @@ textarea:focus-visible {
 
 .vx-agent-card-body h3 {
   margin: 0;
-  font-size: 0.92rem;
+  font-size: 1.05rem;
+  line-height: 1.25;
 }
 
 .vx-agent-card-body p {
-  margin: 0.15rem 0 0;
-  font-size: 0.72rem;
+  margin: 0.3rem 0 0;
+  font-size: 0.8rem;
   color: var(--text-secondary);
+}
+
+.vx-agent-card-body small {
+  display: block;
+  margin-top: 0.55rem;
+  font-size: 0.7rem;
+  color: var(--agent-accent);
 }
 
 .vx-agent-card-foot {
   position: relative;
   z-index: 6;
-  margin-top: 0.55rem;
+  margin-top: auto;
+  padding-top: 0.85rem;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 0.75rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .vx-active-dot {
@@ -2096,12 +2109,12 @@ textarea:focus-visible {
 }
 
 .vx-mini-open-btn {
-  padding: 0.22rem 0.52rem;
-  border-radius: 7px;
-  border: 1px solid rgba(167, 139, 250, 0.38);
-  background: rgba(124, 58, 237, 0.2);
-  color: var(--violet-pale);
-  font-size: 0.7rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 9px;
+  border: 1px solid color-mix(in srgb, var(--agent-accent) 48%, transparent);
+  background: color-mix(in srgb, var(--agent-accent) 18%, #111325);
+  color: var(--text-primary);
+  font-size: 0.75rem;
   cursor: pointer;
 }
 
@@ -2912,6 +2925,24 @@ textarea:focus-visible {
 /* =========================================================
    RESPONSIVE BREAKPOINTS (360px - 1920px)
    ========================================================= */
+@media (min-width: 961px) and (max-width: 1300px) {
+  .vx-topbar {
+    height: auto;
+    min-height: 118px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 56px 52px;
+    gap: 0;
+  }
+  .vx-topbar-left { grid-column: 1; grid-row: 1; }
+  .vx-topbar-right { grid-column: 2; grid-row: 1; }
+  .vx-topbar-center {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-content: center;
+  }
+  .vx-sidebar { top: 132px; }
+}
+
 @media (max-width: 1200px) {
   .vx-universe-split {
     grid-template-columns: 1fr;
