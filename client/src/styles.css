@@ -1985,41 +1985,6 @@ textarea:focus-visible {
   min-width: 0;
 }
 
-.vx-universe-stage-card {
-  position: relative;
-  min-height: 370px;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  background: radial-gradient(circle at 50% 45%, rgba(109, 40, 217, 0.25), rgba(10, 11, 20, 0.92) 72%);
-}
-
-.universe-stage-view {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-}
-
-.vx-stage-overlay-top,
-.vx-stage-overlay-bottom {
-  position: relative;
-  z-index: 6;
-  padding: 0.85rem 1rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  pointer-events: none;
-}
-
-.vx-stage-overlay-bottom {
-  flex-direction: row;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 0.78rem;
-  background: linear-gradient(180deg, transparent, rgba(7, 8, 15, 0.85));
-}
-
 .vx-agents-4x2 {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -2950,9 +2915,6 @@ textarea:focus-visible {
 @media (max-width: 1200px) {
   .vx-universe-split {
     grid-template-columns: 1fr;
-  }
-  .vx-universe-stage-card {
-    min-height: 320px;
   }
   .vx-creative-split,
   .vx-auto-split {

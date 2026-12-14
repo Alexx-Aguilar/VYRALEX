@@ -15,8 +15,7 @@ import { AGENTS_CATALOG } from '../../data/agentsCatalog.js';
 import { apiRequest } from '../../lib/api.js';
 import {
   AgentCardSculptureView,
-  SharedUniverseCanvas,
-  UniverseStageView
+  SharedUniverseCanvas
 } from '../AgentUniverse3D.jsx';
 
 function cleanText(value) {
@@ -204,32 +203,11 @@ export default function IntelligenceUniverse({ role, subView = 'universo', onExe
         </div>
       )}
 
-      {/* UNIVERSO VIEW: Interactive 3D Stage + 4x2 Sculpted 3D Agents Grid */}
+      {/* UNIVERSO VIEW: eight interactive 3D agent cards */}
       {(subView === 'universo' || !['ejecuciones', 'aprobaciones', 'conocimiento', 'metricas-ia'].includes(subView)) && (
         <>
           <div className="vx-universe-split">
-            {/* Left: Interactive 3D Constellation Stage */}
-            <section className="vx-glass-card vx-universe-stage-card" aria-label="Escena 3D interactiva">
-              <div className="vx-stage-overlay-top">
-                <span className="vx-eyebrow-text">
-                  {selected ? `${selected.code} · ENFOQUE ACTIVO` : 'CONSTELACIÓN 3D EN TIEMPO REAL'}
-                </span>
-                <small>{selected ? selected.material : 'Haz clic en una escultura para acercar'}</small>
-              </div>
-
-              <UniverseStageView
-                agents={AGENTS_CATALOG}
-                selectedCode={selected?.code || null}
-                onSelect={(agent) => setSelected(agent)}
-              />
-
-              <div className="vx-stage-overlay-bottom">
-                <span>{selected ? selected.name : 'VYRALEX Core + 8 Agentes'}</span>
-                <span className="vx-trend-cyan">WebGL · 3D Reactivo</span>
-              </div>
-            </section>
-
-            {/* Right: 4x2 Futuristic Sculpted 3D Agent Cards */}
+            {/* 4x2 sculpted 3D agent cards */}
             <section className="vx-agents-4x2" aria-label="Catálogo de ocho agentes de IA">
               {AGENTS_CATALOG.map((agent) => {
                 const authorized = agent.roles.includes(role);
