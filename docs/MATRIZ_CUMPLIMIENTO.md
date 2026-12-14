@@ -21,6 +21,9 @@
 | Proveedores IA cloud | Pendiente de validación real | Requiere claves Gemini, Groq y OpenRouter |
 | Ollama | Verificado localmente | Modelo `llama3.2` probado |
 | Three.js/R3F | Implementado | Core 3D y universo de agentes |
+| Diseño transversal | Mejorado, pendiente de auditoría completa | Paleta obsidiana/violeta/azul/turquesa, superficies y espaciado unificados; falta revisar cada módulo autenticado a varios anchos |
+| Core 3D y Showcase | Verificado visualmente | Canvas WebGL, escultura, anillos y pedestal visibles en landing y Showcase locales; hay fallback accesible |
+| Ocho esculturas 3D | Implementadas en código, pendiente de verificación visual | AG-01..08 tienen geometrías propias y vistas del universo; falta comprobar su render en navegador con sesión autorizada |
 | Automatizaciones n8n | Parcial | Migración 10 aplicada localmente; endpoints protegidos para captación, pendientes y resumen; bitácora real para WF-01. Faltan JSON importables, credenciales, envío real y verificación en n8n |
 | Recuperación de contraseña | Parcial | Código backend/frontend y migración 08; falta proveedor de correo real |
 | Consentimiento y Ley 8968 | Parcial | Registro de consentimientos y solicitudes; falta revisión legal de textos y proceso final |
@@ -31,6 +34,8 @@
 
 - 7 suites y 44 pruebas aprobadas en el entorno local; las pruebas de rutas usan mocks y no sustituyen recorridos completos con PostgreSQL y n8n.
 - Build Vite aprobado. Hay advertencias de tamaño de bundles, sin fallo de compilación.
+- Se comprobó visualmente la landing y Showcase en navegador con WebGL; la verificación responsive autenticada queda pendiente.
+- La landing ahora abre Showcase directamente; no aparenta registrar solicitudes sin backend. Automation Engine dejó de mostrar la gráfica fija de demostración como actividad real.
 - Migración 09 aplicada a `vyralex_dev`; columnas de campañas verificadas por lectura.
 - Migración 10 aplicada a `vyralex_dev`; falta configurar `N8N_COMPANY_ID` local y validar los tres workflows en n8n.
 - La creación, edición, aprobación y activación aún requieren una prueba manual completa en navegador con un usuario autorizado.

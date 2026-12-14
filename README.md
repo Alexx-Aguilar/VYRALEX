@@ -2,9 +2,9 @@
 
 Plataforma web empresarial para centralizar el recorrido comercial: campaña → prospecto → seguimiento → oportunidad → venta → atención al cliente → análisis.
 
-## Estado del primer avance
+## Estado actual del proyecto
 
-Implementación inicial en desarrollo, alineada con el alcance académico confirmado:
+La plataforma continúa en desarrollo. Actualmente dispone de:
 
 - estructura monorepo con frontend React/Vite y API Node.js/Express;
 - esquema SQL inicial y datos de demostración para PostgreSQL;
@@ -12,9 +12,10 @@ Implementación inicial en desarrollo, alineada con el alcance académico confir
 - endpoints para campañas, prospectos, clientes y oportunidades;
 - pantalla base, inicio de sesión y panel protegido;
 - endpoint de salud para comprobar la conexión con PostgreSQL;
-- prueba automatizada inicial del endpoint de salud.
+- pruebas automatizadas de autenticación, permisos, sesiones, automatización, BCCR e IA;
+- Core 3D visible en la landing y el modo Showcase, con alternativa cuando WebGL no está disponible.
 
-Continúan pendientes o parciales: ventas completas, integración BCCR con credenciales oficiales, automatizaciones n8n, dashboards avanzados y despliegue.
+No se declara completado el anteproyecto: los tres workflows n8n todavía no están exportados, importados ni verificados; BCCR y proveedores de IA externos requieren credenciales y pruebas reales; Customer Experience, Content Atelier y gobernanza requieren trabajo adicional. Consulta [la matriz de cumplimiento](./docs/MATRIZ_CUMPLIMIENTO.md) para el estado verificable.
 
 ## Arquitectura del repositorio
 
@@ -42,6 +43,7 @@ El frontend y el backend se ejecutan como workspaces independientes y se comunic
 ## Tecnologías
 
 - React, Vite, JavaScript y React Router
+- Three.js, React Three Fiber, GSAP, Motion y Recharts
 - Node.js y Express
 - PostgreSQL
 - JWT, bcrypt y Zod
@@ -108,7 +110,7 @@ npm run dev
 npm test
 ```
 
-La prueba de salud utiliza un mock de base de datos para validar la API sin modificar datos.
+Las pruebas de API usan mocks de base de datos para validar reglas y permisos sin modificar datos. No sustituyen una prueba integral con PostgreSQL, n8n y los proveedores configurados.
 
 ## Seguridad y alcance
 
