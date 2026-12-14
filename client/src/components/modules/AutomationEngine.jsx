@@ -1,0 +1,319 @@
+import React, { useEffect, useState } from 'react';
+import { Area, AreaChart, ResponsiveContainer, Tooltip } from 'recharts';
+import {
+  Activity,
+  Bell,
+  CheckCircle2,
+  Clock,
+  Database,
+  FileCode2,
+  Globe,
+  Mail,
+  Play,
+  ShieldCheck,
+  Webhook,
+  Workflow
+} from 'lucide-react';
+
+const WORKFLOWS = [
+  {
+    code: 'WF-01',
+    title: 'Captación automática de prospectos',
+    trigger: 'Formulario web',
+    status: 'Planificado',
+    objective: 'Captar interesados sin digitación manual evitando duplicados.',
+    nodes: [
+      { id: 'n1', title: 'Captura de leads (Web)', sub: 'Formulario / Landing', icon: Globe },
+      { id: 'n2', title: 'Validación de campos', sub: 'Email / Teléfono', icon: ShieldCheck },
+      { id: 'n3', title: 'POST /webhooks/n8n/wf01', sub: 'CRM (VYRALEX)', icon: Webhook },
+      { id: 'n4', title: 'Notificar responsable', sub: 'Correo / Alerta', icon: Mail },
+      { id: 'n5', title: 'Bitácora', sub: 'Registro auditable', icon: Database }
+    ]
+  },
+  {
+    code: 'WF-02',
+    title: 'Seguimiento comercial automatizado',
+    trigger: 'Cron diario',
+    status: 'Planificado',
+    objective: 'Evitar que una oportunidad quede sin seguimiento oportuno.',
+    nodes: [
+      { id: 'n1', title: 'Cron diario', sub: 'Disparador 07:30', icon: Clock },
+      { id: 'n2', title: 'Consultar pendientes', sub: 'Oportunidades activas', icon: Database },
+      { id: 'n3', title: 'Identificar vencidas', sub: 'proximo_seguimiento < hoy', icon: Activity },
+      { id: 'n4', title: 'Recordatorio comercial', sub: 'Notificar responsable', icon: Bell },
+      { id: 'n5', title: 'Bitácora', sub: 'Sin duplicar alertas', icon: CheckCircle2 }
+    ]
+  },
+  {
+    code: 'WF-03',
+    title: 'Reporte comercial semanal',
+    trigger: 'Cron semanal',
+    status: 'Planificado',
+    objective: 'Entregar a gerencia un resumen ejecutivo de actividad.',
+    nodes: [
+      { id: 'n1', title: 'Cron semanal', sub: 'Lunes 08:00', icon: Clock },
+      { id: 'n2', title: 'Consultar indicadores', sub: 'KPIs de BD', icon: Database },
+      { id: 'n3', title: 'Generar resumen', sub: 'Asistido (revisión)', icon: FileCode2 },
+      { id: 'n4', title: 'Enviar por correo', sub: 'Gerencia', icon: Mail },
+      { id: 'n5', title: 'Registrar ejecución', sub: 'Bitácora', icon: CheckCircle2 }
+    ]
+  }
+];
+
+const SPARK_DATA = [
+  { p: 'S1', v: 18 },
+  { p: 'S2', v: 32 },
+  { p: 'S3', v: 29 },
+  { p: 'S4', v: 46 },
+  { p: 'S5', v: 58 },
+  { p: 'S6', v: 74 }
+];
+
+export default function AutomationEngine({ subView = 'flujos' }) {
+  const [activeWfCode, setActiveWfCode] = useState('WF-01');
+  const [simulatingStep, setSimulatingStep] = useState(-1);
+
+  const activeWf = WORKFLOWS.find((w) => w.code === activeWfCode) || WORKFLOWS[0];
+
+  useEffect(() => {
+    if (simulatingStep < 0) return;
+    if (simulatingStep >= activeWf.nodes.length) {
+      const doneTimer = setTimeout(() => setSimulatingStep(-1), 900);
+      return () => clearTimeout(doneTimer);
+    }
+    const timer = setTimeout(() => setSimulatingStep((s) => s + 1), 520);
+    return () => clearTimeout(timer);
+  }, [simulatingStep, activeWf.nodes.length]);
+
+  return (
+    <div className="vx-module-wrap">
+      <div className="vx-page-header">
+        <div>
+          <div className="vx-title-row">
+            <h1>Automation Engine</h1>
+            <span className="vx-demo-pill">Diseño funcional · Planificado</span>
+          </div>
+          <p className="vx-page-sub">
+            Automatiza tareas, conecta herramientas con n8n y escala tu operación comercial
+          </p>
+        </div>
+
+        <div className="vx-header-controls">
+          <div className="vx-wf-tabs">
+            {WORKFLOWS.map((wf) => (
+              <button
+                key={wf.code}
+                type="button"
+                className={`vx-btn ${activeWfCode === wf.code ? 'vx-btn-primary' : 'vx-btn-glass'}`}
+                onClick={() => {
+                  setSimulatingStep(-1);
+                  setActiveWfCode(wf.code);
+                }}
+              >
+                {wf.code}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            className="vx-btn vx-btn-outline"
+            onClick={() => setSimulatingStep(0)}
+          >
+            <Play size={14} /> Simular recorrido
+          </button>
+        </div>
+      </div>
+
+      {/* Main Split matching bottom-right reference */}
+      {(subView === 'flujos' || subView === 'plantillas' || !['bitacora', 'integraciones'].includes(subView)) && (
+        <div className="vx-auto-split">
+          <div className="vx-auto-main">
+            {/* Interactive Node-Flow Canvas */}
+            <section className="vx-glass-card vx-flow-canvas-card">
+              <div className="vx-panel-head">
+                <div>
+                  <span className="vx-code-chip">{activeWf.code} · {activeWf.trigger}</span>
+                  <h3>{activeWf.title}</h3>
+                  <small>{activeWf.objective}</small>
+                </div>
+                <span className="vx-exec-status status-borrador">{activeWf.status}</span>
+              </div>
+
+              <div className="vx-node-canvas" role="region" aria-label={`Diagrama de ${activeWf.title}`}>
+                <div className="vx-node-row">
+                  {activeWf.nodes.map((node, index) => {
+                    const Icon = node.icon;
+                    const isLit = simulatingStep === index;
+                    const isPassed = simulatingStep > index;
+                    return (
+                      <React.Fragment key={node.id}>
+                        <article
+                          className={`vx-flow-node ${isLit ? 'is-running' : ''} ${isPassed ? 'is-done' : ''}`}
+                        >
+                          <span className="vx-flow-node-step">{String(index + 1).padStart(2, '0')}</span>
+                          <div className="vx-flow-node-icon">
+                            <Icon size={16} />
+                          </div>
+                          <strong>{node.title}</strong>
+                          <small>{node.sub}</small>
+                        </article>
+                        {index < activeWf.nodes.length - 1 && (
+                          <div className={`vx-flow-connector ${isPassed ? 'is-active' : ''}`} aria-hidden="true">
+                            <span className="vx-connector-line" />
+                            {isLit && <span className="vx-connector-pulse" />}
+                          </div>
+                        )}
+                      </React.Fragment>
+                    );
+                  })}
+                </div>
+              </div>
+            </section>
+
+            {/* Bottom Table: Other workflows */}
+            <section className="vx-glass-card vx-table-card">
+              <div className="vx-panel-head">
+                <h3>Catálogo de flujos definidos en el anteproyecto</h3>
+                <small>Exportación n8n prevista en /n8n/wf01..03.json</small>
+              </div>
+              <div className="vx-table-scroll">
+                <table className="vx-table">
+                  <thead>
+                    <tr>
+                      <th>Flujo</th>
+                      <th>Disparador</th>
+                      <th>Objetivo</th>
+                      <th>Estado</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {WORKFLOWS.map((wf) => (
+                      <tr
+                        key={wf.code}
+                        className={wf.code === activeWfCode ? 'vx-row-selected' : ''}
+                        onClick={() => setActiveWfCode(wf.code)}
+                        style={{ cursor: 'pointer' }}
+                      >
+                        <td><strong>{wf.code} · {wf.title}</strong></td>
+                        <td>{wf.trigger}</td>
+                        <td>{wf.objective}</td>
+                        <td><span className="vx-pill-soft">{wf.status}</span></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+
+          {/* Right Panel: Rendimiento de automatizaciones */}
+          <aside className="vx-glass-card vx-auto-side">
+            <div className="vx-panel-head">
+              <div>
+                <h3>Rendimiento</h3>
+                <small>Métricas proyectadas · Demo</small>
+              </div>
+              <Workflow size={16} className="vx-cyan-icon" />
+            </div>
+
+            <div className="vx-auto-metrics-grid">
+              <div className="vx-summary-tile">
+                <span>Flujos definidos</span>
+                <strong>3</strong>
+                <small>WF-01 a WF-03</small>
+              </div>
+              <div className="vx-summary-tile">
+                <span>Simulaciones</span>
+                <strong>{simulatingStep >= 0 ? 'En curso' : 'Listo'}</strong>
+                <small className="vx-trend-cyan">Interactivo</small>
+              </div>
+              <div className="vx-summary-tile">
+                <span>Nodos totales</span>
+                <strong>15</strong>
+                <small>Con bitácora</small>
+              </div>
+              <div className="vx-summary-tile">
+                <span>Integración n8n</span>
+                <strong>Etapa 2</strong>
+                <small>Token servicio</small>
+              </div>
+            </div>
+
+            <div className="vx-spark-card">
+              <ResponsiveContainer width="100%" height={120}>
+                <AreaChart data={SPARK_DATA}>
+                  <defs>
+                    <linearGradient id="vxAutoGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#8b5cf6" stopOpacity={0.65} />
+                      <stop offset="100%" stopColor="#8b5cf6" stopOpacity={0.0} />
+                    </linearGradient>
+                  </defs>
+                  <Tooltip
+                    contentStyle={{
+                      background: '#0f101d',
+                      border: '1px solid rgba(139,92,246,0.35)',
+                      borderRadius: '8px'
+                    }}
+                  />
+                  <Area type="monotone" dataKey="v" stroke="#a78bfa" strokeWidth={2.2} fill="url(#vxAutoGrad)" />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* BITACORA VIEW */}
+      {subView === 'bitacora' && (
+        <section className="vx-glass-card vx-panel-card">
+          <h3>Bitácora de ejecuciones (Ejemplo de referencia)</h3>
+          <p className="vx-muted-sm">
+            La ejecución real de webhooks n8n se habilitará en la siguiente etapa. Se muestra la estructura de auditoría definida en el anteproyecto.
+          </p>
+          <div className="vx-activity-list">
+            <div className="vx-activity-item">
+              <span className="vx-activity-icon tone-emerald"><CheckCircle2 size={15} /></span>
+              <div className="vx-activity-text">
+                <strong>WF-01 · Captación automática · Diseño verificado</strong>
+                <small>Validación de duplicados por correo/teléfono y token de servicio</small>
+              </div>
+            </div>
+            <div className="vx-activity-item">
+              <span className="vx-activity-icon tone-violet"><Clock size={15} /></span>
+              <div className="vx-activity-text">
+                <strong>WF-02 · Seguimiento comercial · Planificado</strong>
+                <small>Revisión diaria de oportunidades con próximo seguimiento vencido</small>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* INTEGRACIONES VIEW */}
+      {subView === 'integraciones' && (
+        <section className="vx-kpi-grid">
+          <article className="vx-glass-card vx-kpi-card">
+            <span className="vx-kpi-label">n8n Webhooks</span>
+            <strong className="vx-kpi-value">Planificado</strong>
+            <small className="vx-kpi-sub">Token de servicio en backend</small>
+          </article>
+          <article className="vx-glass-card vx-kpi-card">
+            <span className="vx-kpi-label">BCCR Indicadores</span>
+            <strong className="vx-kpi-value">Conectado</strong>
+            <small className="vx-trend-cyan">Indicador 318 (Venta USD)</small>
+          </article>
+          <article className="vx-glass-card vx-kpi-card">
+            <span className="vx-kpi-label">Proveedores IA</span>
+            <strong className="vx-kpi-value">8 Agentes</strong>
+            <small className="vx-kpi-sub">Ollama / Gemini / Groq / OpenRouter</small>
+          </article>
+          <article className="vx-glass-card vx-kpi-card">
+            <span className="vx-kpi-label">PostgreSQL 3FN</span>
+            <strong className="vx-kpi-value">Activo</strong>
+            <small className="vx-trend-up">Consultas parametrizadas</small>
+          </article>
+        </section>
+      )}
+    </div>
+  );
+}
