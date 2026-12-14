@@ -113,6 +113,28 @@ describe('role authorization', () => {
     expect(queryMock.mock.calls[0][1][0]).toBe(1);
   });
 
+  test('updates prospect and client fields without a Zod refinement crash', async () => {
+    verifyMock.mockReturnValue({ sub: 2, role: 'Ventas', empresaId: 1, name: 'Ventas Demo' });
+    queryMock.mockResolvedValue({ rowCount: 1, rows: [{ id: 4, nombre: 'Nombre actualizado' }] });
+    const prospect = await request(createApp()).put('/api/prospectos/4')
+      .set('Authorization', 'Bearer valid-token').send({ nombre: 'Nombre actualizado' });
+    const client = await request(createApp()).put('/api/clientes/4')
+      .set('Authorization', 'Bearer valid-token').send({ nombre: 'Nombre actualizado' });
+    expect(prospect.status).toBe(200);
+    expect(client.status).toBe(200);
+  });
+
+  test('rejects a prospect campaign outside the company', async () => {
+    verifyMock.mockReturnValue({ sub: 2, role: 'Ventas', empresaId: 1, name: 'Ventas Demo' });
+    queryMock.mockResolvedValueOnce({ rowCount: 0, rows: [] })
+      .mockResolvedValueOnce({ rowCount: 0, rows: [] });
+    const response = await request(createApp()).post('/api/prospectos')
+      .set('Authorization', 'Bearer valid-token')
+      .send({ campanaId: 99, nombre: 'Prospecto', email: 'prospecto@example.test' });
+    expect(response.status).toBe(422);
+    expect(queryMock.mock.calls[1][0]).toContain('c.empresa_id = $1');
+  });
+
   test('returns dashboard summary for an authorized role', async () => {
     verifyMock.mockReturnValue({ sub: 1, role: 'Gerencia', empresaId: 1, name: 'Gerencia Demo' });
     queryMock

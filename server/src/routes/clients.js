@@ -4,12 +4,13 @@ import { query } from '../config/db.js';
 import { authenticate, allowRoles } from '../middlewares/auth.js';
 
 const router = Router();
-const clientSchema = z.object({
+const clientFields = z.object({
   prospectoId: z.number().int().positive().optional(),
   nombre: z.string().min(2).max(150),
   email: z.string().email().optional(),
   telefono: z.string().min(7).max(40).optional()
-}).refine((data) => data.email || data.telefono, { message: 'Debe proporcionar email o teléfono' });
+});
+const clientSchema = clientFields.refine((data) => data.email || data.telefono, { message: 'Debe proporcionar email o teléfono' });
 
 router.use(authenticate);
 
@@ -36,7 +37,7 @@ router.post('/', allowRoles('Administrador', 'Ventas'), async (req, res, next) =
 
 router.put('/:id', allowRoles('Administrador', 'Ventas'), async (req, res, next) => {
   try {
-    const parsed = clientSchema.partial().safeParse(req.body);
+    const parsed = clientFields.partial().safeParse(req.body);
     if (!parsed.success) return res.status(422).json({ ok: false, code: 'VALIDATION_ERROR', message: 'Datos de cliente inválidos' });
     const fields = parsed.data;
     const allowed = { prospectoId: 'prospecto_id', nombre: 'nombre', email: 'email', telefono: 'telefono' };
@@ -45,7 +46,12 @@ router.put('/:id', allowRoles('Administrador', 'Ventas'), async (req, res, next)
     const set = entries.map(([key], index) => `${allowed[key]} = $${index + 1}`).join(', ');
     const values = entries.map(([, value]) => value ?? null);
     values.push(req.user.empresaId, req.params.id);
-    const result = await query(`UPDATE clientes SET ${set} WHERE empresa_id = $${values.length - 1} AND id = $${values.length} RETURNING *`, values);
+    let prospectCondition = '';
+    if (fields.prospectoId != null) {
+      values.push(fields.prospectoId);
+      prospectCondition = ` AND EXISTS (SELECT 1 FROM prospectos p WHERE p.id = $${values.length} AND p.empresa_id = clientes.empresa_id)`;
+    }
+    const result = await query(`UPDATE clientes SET ${set} WHERE empresa_id = $${entries.length + 1} AND id = $${entries.length + 2}${prospectCondition} RETURNING *`, values);
     if (!result.rowCount) return res.status(404).json({ ok: false, code: 'NOT_FOUND', message: 'Cliente no encontrado' });
     res.json({ ok: true, data: result.rows[0] });
   } catch (error) { next(error); }
