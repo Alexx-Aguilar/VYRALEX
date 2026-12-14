@@ -1352,7 +1352,9 @@ textarea:focus-visible {
 
 .vx-module-wrap {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
+  min-width: 0;
 }
 
 /* =========================================================
@@ -1948,6 +1950,7 @@ textarea:focus-visible {
 .vx-universe-root {
   position: relative;
   isolation: isolate;
+  min-width: 0;
 }
 
 .universe-shared-canvas {
@@ -1977,14 +1980,14 @@ textarea:focus-visible {
 
 .vx-universe-split {
   display: grid;
-  grid-template-columns: 340px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
-  align-items: stretch;
+  min-width: 0;
 }
 
 .vx-universe-stage-card {
   position: relative;
-  min-height: 410px;
+  min-height: 370px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -2020,16 +2023,18 @@ textarea:focus-visible {
 .vx-agents-4x2 {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.85rem;
+  gap: 1rem;
+  min-width: 0;
 }
 
 .vx-agent-sculpture-card {
   position: relative;
-  padding: 0.85rem;
+  padding: 1rem;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  min-height: 205px;
+  min-width: 0;
+  min-height: 255px;
   cursor: default;
   transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
 }
@@ -2072,8 +2077,9 @@ textarea:focus-visible {
 
 .vx-agent-3d-slot {
   position: relative;
-  height: 112px;
-  margin: 0.25rem 0;
+  flex: 0 0 132px;
+  min-width: 0;
+  margin: 0.5rem 0;
   border-radius: 12px;
   background: radial-gradient(circle at 50% 45%, rgba(124, 58, 237, 0.16), transparent 72%);
   overflow: hidden;
@@ -2390,6 +2396,7 @@ textarea:focus-visible {
   grid-template-columns: minmax(0, 1fr) 295px;
   gap: 1rem;
   align-items: start;
+  min-width: 0;
 }
 
 .vx-campaign-cell {
@@ -2430,6 +2437,7 @@ textarea:focus-visible {
   padding: 1.15rem;
   display: grid;
   gap: 0.9rem;
+  min-width: 0;
 }
 
 .vx-summary-stack {
@@ -2492,12 +2500,14 @@ textarea:focus-visible {
 .vx-auto-main {
   display: grid;
   gap: 1rem;
+  min-width: 0;
 }
 
 .vx-flow-canvas-card {
   padding: 1.2rem;
   display: grid;
   gap: 1rem;
+  min-width: 0;
 }
 
 .vx-wf-tabs {
@@ -2513,6 +2523,8 @@ textarea:focus-visible {
   background-size: 18px 18px;
   border: 1px solid rgba(255, 255, 255, 0.06);
   overflow-x: auto;
+  min-width: 0;
+  width: 100%;
 }
 
 .vx-node-row {
