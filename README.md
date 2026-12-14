@@ -78,9 +78,14 @@ Crea una base de datos local llamada `vyralex_dev` y ejecuta, en este orden, des
 -- database/06_privacy.sql
 -- database/07_auditoria_sistema.sql
 -- database/08_password_reset.sql
+-- database/09_campaign_workflow.sql
 ```
 
 Los datos del seed son únicamente de demostración. Cambia cualquier credencial antes de usar el sistema con información real.
+
+### Campañas por pasos
+
+Ejecuta `database/09_campaign_workflow.sql` en `vyralex_dev` antes de usar el nuevo asistente. En **Creative Studio → Campañas → Nueva campaña**, completa revisión inicial, objetivo, canal y formato, contenido, destino de publicación, revisión humana y activación. Los campos se guardan en PostgreSQL; editar un borrador revoca su aprobación anterior. El botón de activar cambia el estado interno a `activa`; **no publica automáticamente** en redes, correo ni sitios externos. La publicación externa requiere integrar y verificar cada proveedor por separado.
 
 ## Ejecución
 

@@ -118,6 +118,7 @@ export default function DashboardPage() {
           )}
           {activeModule === 'creativo' && (
             <CreativeStudio
+              user={user}
               subView={activeSubView}
               onNavigateModule={handleSelectModule}
             />

@@ -13,7 +13,8 @@
 | Roles y permisos | Implementado | Administrador, Marketing, Ventas y Gerencia |
 | Rate limit general y de login | Implementado | Middleware de API y autenticación |
 | Cabeceras de seguridad | Implementado | Middleware propio; Helmet aún no está instalado |
-| Campañas, prospectos, clientes y oportunidades | Implementado parcialmente | CRUD y permisos existentes; falta auditoría visual completa |
+| Campañas por pasos | Implementado en código, pendiente de validación local | Objetivo, canal/formato, contenido, destino, aprobación y activación; ejecutar `database/09_campaign_workflow.sql` y probar con PostgreSQL |
+| Prospectos, clientes y oportunidades | Implementado parcialmente | CRUD y permisos existentes; falta auditoría funcional completa |
 | Ventas | Implementado parcialmente | Registro y validación USD/CRC |
 | BCCR | Implementado parcialmente | Servicio real, timeout y pruebas; requiere credenciales oficiales |
 | Ocho agentes IA | Implementado parcialmente | Ejecución, proveedores, historial y aprobación humana |

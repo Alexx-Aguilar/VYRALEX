@@ -9,16 +9,9 @@ import {
   Sparkles,
   Trash2,
   TrendingUp,
-  X
 } from 'lucide-react';
 import { apiRequest, formatCRC, formatUSD } from '../../lib/api.js';
-
-const DEMO_CAMPAIGNS = [
-  { id: 'dc-1', nombre: 'Verano CR 2026', canal: 'Redes sociales', estado: 'activa', presupuesto: 3200000, moneda: 'CRC', leads: 168, conversiones: 24, roi: '+342%', isDemo: true },
-  { id: 'dc-2', nombre: 'Hoteles Boutique', canal: 'Sitio web', estado: 'activa', presupuesto: 2800000, moneda: 'CRC', leads: 94, conversiones: 18, roi: '+278%', isDemo: true },
-  { id: 'dc-3', nombre: 'Servicios Empresariales', canal: 'Correo', estado: 'pausada', presupuesto: 1500000, moneda: 'CRC', leads: 36, conversiones: 6, roi: '+126%', isDemo: true },
-  { id: 'dc-4', nombre: 'Gastronomía CR', canal: 'Evento', estado: 'cerrada', presupuesto: 1200000, moneda: 'CRC', leads: 29, conversiones: 7, roi: '+188%', isDemo: true }
-];
+import CampaignWizard from './CampaignWizard.jsx';
 
 const EDITORIAL_ITEMS = [
   { day: 'Lun 14 Dic', title: 'Carrusel: 5 métricas que conectan marketing con ventas', channel: 'Instagram / LinkedIn', status: 'Programado' },
@@ -26,20 +19,13 @@ const EDITORIAL_ITEMS = [
   { day: 'Vie 18 Dic', title: 'Video corto: VYRALEX Core & Intelligence Universe', channel: 'Reels / Shorts', status: 'En revisión' }
 ];
 
-export default function CreativeStudio({ subView = 'campanas', onNavigateModule }) {
+export default function CreativeStudio({ user, subView = 'campanas', onNavigateModule }) {
   const [campaigns, setCampaigns] = useState([]);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
-  const [modalOpen, setModalOpen] = useState(false);
-  const [bccrRate, setBccrRate] = useState(515);
+  const [wizardCampaign, setWizardCampaign] = useState(undefined);
+  const [bccrRate, setBccrRate] = useState(null);
   const [message, setMessage] = useState('');
-  const [form, setForm] = useState({
-    nombre: '',
-    canalId: 1,
-    presupuesto: '',
-    moneda: 'CRC',
-    estado: 'activa'
-  });
 
   async function loadCampaigns() {
     try {
@@ -59,28 +45,6 @@ export default function CreativeStudio({ subView = 'campanas', onNavigateModule 
       .catch(() => {});
   }, []);
 
-  async function createCampaign(e) {
-    e.preventDefault();
-    try {
-      await apiRequest('/campanas', {
-        method: 'POST',
-        body: JSON.stringify({
-          nombre: form.nombre,
-          canalId: Number(form.canalId),
-          presupuesto: Number(form.presupuesto || 0),
-          moneda: form.moneda,
-          estado: form.estado
-        })
-      });
-      setForm({ nombre: '', canalId: 1, presupuesto: '', moneda: 'CRC', estado: 'activa' });
-      setModalOpen(false);
-      setMessage('Campaña creada correctamente.');
-      await loadCampaigns();
-    } catch (error) {
-      setMessage(error.message);
-    }
-  }
-
   async function deleteCampaign(id) {
     if (!window.confirm('¿Eliminar esta campaña?')) return;
     try {
@@ -92,8 +56,7 @@ export default function CreativeStudio({ subView = 'campanas', onNavigateModule 
     }
   }
 
-  const isDemo = campaigns.length === 0;
-  const rows = (isDemo ? DEMO_CAMPAIGNS : campaigns).filter((c) => {
+  const rows = campaigns.filter((c) => {
     const matchesSearch = !search || c.nombre.toLowerCase().includes(search.toLowerCase());
     const matchesStatus = statusFilter === 'all' || c.estado === statusFilter;
     return matchesSearch && matchesStatus;
@@ -101,8 +64,9 @@ export default function CreativeStudio({ subView = 'campanas', onNavigateModule 
 
   const totalInvestment = rows.reduce((sum, r) => {
     const val = Number(r.presupuesto || 0);
-    return sum + (r.moneda === 'USD' ? val * bccrRate : val);
+    return sum + (r.moneda === 'USD' ? (bccrRate ? val * bccrRate : 0) : val);
   }, 0);
+  const hasUnconvertedUsd = !bccrRate && rows.some((row) => row.moneda === 'USD');
 
   return (
     <div className="vx-module-wrap">
@@ -118,7 +82,6 @@ export default function CreativeStudio({ subView = 'campanas', onNavigateModule 
                     ? 'Activos de marca'
                     : 'Gestión de campañas'}
             </h1>
-            {isDemo && subView === 'campanas' && <span className="vx-demo-pill">Datos de demostración</span>}
           </div>
           <p className="vx-page-sub">
             Creative Studio · Planifica, ejecuta y mide campañas en colones y dólares
@@ -147,7 +110,7 @@ export default function CreativeStudio({ subView = 'campanas', onNavigateModule 
             <option value="pausada">Pausada</option>
             <option value="cerrada">Cerrada</option>
           </select>
-          <button type="button" className="vx-btn vx-btn-primary" onClick={() => setModalOpen(true)}>
+          <button type="button" className="vx-btn vx-btn-primary" onClick={() => setWizardCampaign(null)} disabled={!['Administrador', 'Marketing'].includes(user?.role)}>
             <Plus size={15} /> Nueva campaña
           </button>
         </div>
@@ -160,8 +123,10 @@ export default function CreativeStudio({ subView = 'campanas', onNavigateModule 
         </div>
       )}
 
-      {/* CAMPAIGNS SPLIT VIEW (matching bottom-left reference) */}
-      {(subView === 'campanas' || subView === 'resultados' || !['contenidos', 'calendario', 'activos'].includes(subView)) && (
+      {wizardCampaign !== undefined && <CampaignWizard key={wizardCampaign?.id || 'new'} user={user} bccrRate={bccrRate} initialCampaign={wizardCampaign} onSaved={loadCampaigns} onClose={() => setWizardCampaign(undefined)} />}
+
+      {/* CAMPAIGNS SPLIT VIEW */}
+      {wizardCampaign === undefined && (subView === 'campanas' || subView === 'resultados' || !['contenidos', 'calendario', 'activos'].includes(subView)) && (
         <div className="vx-creative-split">
           <section className="vx-glass-card vx-table-card">
             <div className="vx-table-scroll">
@@ -179,7 +144,7 @@ export default function CreativeStudio({ subView = 'campanas', onNavigateModule 
                 <tbody>
                   {rows.map((c, idx) => {
                     const crcAmount =
-                      c.moneda === 'USD' ? Number(c.presupuesto || 0) * bccrRate : Number(c.presupuesto || 0);
+                      c.moneda === 'USD' ? (bccrRate ? Number(c.presupuesto || 0) * bccrRate : null) : Number(c.presupuesto || 0);
                     return (
                       <tr key={c.id}>
                         <td>
@@ -189,7 +154,7 @@ export default function CreativeStudio({ subView = 'campanas', onNavigateModule 
                             </span>
                             <div>
                               <strong>{c.nombre}</strong>
-                              <small>{c.isDemo ? 'Campaña demo' : `ID #${c.id}`}</small>
+                              <small>ID #{c.id}</small>
                             </div>
                           </div>
                         </td>
@@ -197,27 +162,18 @@ export default function CreativeStudio({ subView = 'campanas', onNavigateModule 
                         <td>
                           <span className={`vx-exec-status status-${c.estado}`}>{c.estado}</span>
                         </td>
-                        <td className="vx-mono">{formatCRC(crcAmount)}</td>
-                        <td className="vx-mono vx-muted-xs">{formatUSD(crcAmount, bccrRate)}</td>
+                        <td className="vx-mono">{crcAmount === null ? 'N/D (sin BCCR)' : formatCRC(crcAmount)}</td>
+                        <td className="vx-mono vx-muted-xs">{crcAmount === null ? `${c.moneda} ${c.presupuesto}` : formatUSD(crcAmount, bccrRate)}</td>
                         <td>
-                          {!c.isDemo ? (
-                            <button
-                              type="button"
-                              className="vx-table-btn-danger"
-                              onClick={() => deleteCampaign(c.id)}
-                              aria-label="Eliminar campaña"
-                            >
-                              <Trash2 size={13} />
-                            </button>
-                          ) : (
-                            <span className="vx-muted-xs">Demo</span>
-                          )}
+                          <button type="button" className="vx-btn vx-btn-outline" onClick={() => setWizardCampaign(c)}>Revisar</button>
+                          {['Administrador', 'Marketing'].includes(user?.role) && <button type="button" className="vx-table-btn-danger" onClick={() => deleteCampaign(c.id)} aria-label="Eliminar campaña"><Trash2 size={13} /></button>}
                         </td>
                       </tr>
                     );
                   })}
                 </tbody>
               </table>
+              {!rows.length && <p className="vx-muted-sm">No hay campañas registradas.</p>}
             </div>
           </section>
 
@@ -225,15 +181,15 @@ export default function CreativeStudio({ subView = 'campanas', onNavigateModule 
             <div className="vx-panel-head">
               <div>
                 <h3>Rendimiento general</h3>
-                <small>Últimos 30 días</small>
+                <small>Campañas listadas</small>
               </div>
               <TrendingUp size={16} className="vx-cyan-icon" />
             </div>
             <div className="vx-summary-stack">
               <div className="vx-summary-tile">
                 <span>Inversión total</span>
-                <strong>{formatCRC(totalInvestment)}</strong>
-                <small>≈ {formatUSD(totalInvestment, bccrRate)}</small>
+                <strong>{hasUnconvertedUsd ? 'N/D (sin BCCR)' : formatCRC(totalInvestment)}</strong>
+                <small>{hasUnconvertedUsd ? 'Incluye presupuestos USD sin convertir' : `≈ ${formatUSD(totalInvestment, bccrRate)}`}</small>
               </div>
               <div className="vx-summary-tile">
                 <span>Campañas listadas</span>
@@ -318,75 +274,6 @@ export default function CreativeStudio({ subView = 'campanas', onNavigateModule 
         </div>
       )}
 
-      {/* NEW CAMPAIGN MODAL */}
-      {modalOpen && (
-        <div className="vx-modal-backdrop" role="dialog" aria-modal="true">
-          <div className="vx-glass-card vx-modal-card">
-            <div className="vx-modal-head">
-              <h3>Nueva campaña</h3>
-              <button type="button" className="vx-icon-btn" onClick={() => setModalOpen(false)}>
-                <X size={15} />
-              </button>
-            </div>
-            <form className="vx-compact-form" onSubmit={createCampaign}>
-              <label className="vx-field">
-                <span>Nombre de la campaña</span>
-                <input
-                  required
-                  value={form.nombre}
-                  onChange={(e) => setForm({ ...form, nombre: e.target.value })}
-                  placeholder="Ej. Verano Costa Rica 2026"
-                />
-              </label>
-              <label className="vx-field">
-                <span>Canal de marketing</span>
-                <select
-                  value={form.canalId}
-                  onChange={(e) => setForm({ ...form, canalId: Number(e.target.value) })}
-                >
-                  <option value={1}>1 · Sitio web</option>
-                  <option value={2}>2 · Correo</option>
-                  <option value={3}>3 · Evento</option>
-                </select>
-              </label>
-              <div className="vx-form-row-2">
-                <label className="vx-field">
-                  <span>Presupuesto</span>
-                  <input
-                    type="number"
-                    min="0"
-                    required
-                    value={form.presupuesto}
-                    onChange={(e) => setForm({ ...form, presupuesto: e.target.value })}
-                  />
-                </label>
-                <label className="vx-field">
-                  <span>Moneda</span>
-                  <select
-                    value={form.moneda}
-                    onChange={(e) => setForm({ ...form, moneda: e.target.value })}
-                  >
-                    <option value="CRC">CRC (₡)</option>
-                    <option value="USD">USD ($)</option>
-                  </select>
-                </label>
-              </div>
-              <label className="vx-field">
-                <span>Estado inicial</span>
-                <select
-                  value={form.estado}
-                  onChange={(e) => setForm({ ...form, estado: e.target.value })}
-                >
-                  <option value="activa">Activa</option>
-                  <option value="borrador">Borrador</option>
-                  <option value="pausada">Pausada</option>
-                </select>
-              </label>
-              <button type="submit" className="vx-btn vx-btn-primary">Guardar campaña</button>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

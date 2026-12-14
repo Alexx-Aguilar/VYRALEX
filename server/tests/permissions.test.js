@@ -41,6 +41,34 @@ describe('role authorization', () => {
     expect(response.body.data).toHaveLength(1);
   });
 
+  test('a new campaign is only a draft even if the client requests activation', async () => {
+    verifyMock.mockReturnValue({ sub: 1, role: 'Marketing', empresaId: 1, name: 'Marketing Demo' });
+    const rejected = await request(createApp()).post('/api/campanas').set('Authorization', 'Bearer valid-token')
+      .send({ nombre: 'Campaña', canalId: 1, presupuesto: 100, moneda: 'CRC', estado: 'activa' });
+    expect(rejected.status).toBe(422);
+    expect(queryMock).not.toHaveBeenCalled();
+    queryMock.mockResolvedValue({ rowCount: 1, rows: [{ id: 8, estado: 'borrador' }] });
+    const created = await request(createApp()).post('/api/campanas').set('Authorization', 'Bearer valid-token')
+      .send({ nombre: 'Campaña', canalId: 1, presupuesto: 100, moneda: 'CRC', objetivo: 'Captación' });
+    expect(created.status).toBe(201);
+    expect(queryMock.mock.calls[0][0]).toContain("'borrador'");
+  });
+
+  test('activation requires a complete approved campaign for the same company', async () => {
+    verifyMock.mockReturnValue({ sub: 1, role: 'Marketing', empresaId: 1, name: 'Marketing Demo' });
+    queryMock.mockResolvedValueOnce({ rowCount: 0, rows: [] })
+      .mockResolvedValueOnce({ rowCount: 1, rows: [{ id: 8, estado: 'borrador', aprobado_por: 1 }] })
+      .mockResolvedValueOnce({ rowCount: 1, rows: [{ id: 8, estado: 'activa' }] });
+    const premature = await request(createApp()).post('/api/campanas/8/aprobar').set('Authorization', 'Bearer valid-token');
+    expect(premature.status).toBe(409);
+    const approved = await request(createApp()).post('/api/campanas/8/aprobar').set('Authorization', 'Bearer valid-token');
+    expect(approved.status).toBe(200);
+    const activated = await request(createApp()).post('/api/campanas/8/activar').set('Authorization', 'Bearer valid-token');
+    expect(activated.status).toBe(200);
+    expect(queryMock.mock.calls[2][0]).toContain('aprobado_por IS NOT NULL');
+    expect(queryMock.mock.calls[2][1]).toEqual([1, 8]);
+  });
+
   test('allows sales to advance an opportunity stage', async () => {
     verifyMock.mockReturnValue({ sub: 2, role: 'Ventas', empresaId: 1, name: 'Ventas Demo' });
     queryMock.mockResolvedValue({ rowCount: 1, rows: [{ id: 4, etapa_id: 2 }] });
