@@ -7,21 +7,21 @@
 | Frontend React/Vite separado | Implementado | `client/` y build Vite aprobado |
 | Backend Express separado | Implementado | `server/` y API REST |
 | PostgreSQL | Implementado parcialmente | Esquemas SQL y conexión local configurada |
-| JWT y bcrypt | Implementado | Login, middleware y pruebas de autenticación |
+| JWT y bcrypt | Implementado en código | Login y pruebas; rol, empresa y estado de sesión se consultan en PostgreSQL en cada solicitud |
 | Sesiones revocables | Implementado en código | Migración `database/05_security_sessions.sql`; confirmar en cada entorno |
 | Cierre de sesión seguro | Implementado | Revoca sesión y limpia token local |
 | Roles y permisos | Implementado | Administrador, Marketing, Ventas y Gerencia |
 | Rate limit general y de login | Implementado | Middleware de API y autenticación |
 | Cabeceras de seguridad | Implementado | Middleware propio; Helmet aún no está instalado |
 | Campañas por pasos | Implementado en código, pendiente de prueba manual | Objetivo, canal/formato, contenido, destino, aprobación y activación; migración 09 aplicada en `vyralex_dev` local; falta recorrido real en navegador |
-| Prospectos, clientes y oportunidades | Implementado parcialmente | CRUD y permisos existentes; falta auditoría funcional completa |
-| Ventas | Implementado parcialmente | Registro y validación USD/CRC |
+| Prospectos, clientes y oportunidades | Implementado parcialmente | CRUD y permisos; actualizaciones Zod reparadas y referencias entre empresas bloqueadas; falta auditoría manual completa |
+| Ventas | Implementado parcialmente | Registro, validación USD/CRC y requisito de oportunidad ganada; falta prueba manual integral |
 | BCCR | Implementado parcialmente | Servicio real, timeout y pruebas; requiere credenciales oficiales |
 | Ocho agentes IA | Implementado parcialmente | Ejecución, proveedores, historial y aprobación humana |
 | Proveedores IA cloud | Pendiente de validación real | Requiere claves Gemini, Groq y OpenRouter |
 | Ollama | Verificado localmente | Modelo `llama3.2` probado |
 | Three.js/R3F | Implementado | Core 3D y universo de agentes |
-| Automatizaciones n8n | Pendiente | No hay workflows JSON verificables en el repositorio |
+| Automatizaciones n8n | Parcial | Migración 10 aplicada localmente; endpoints protegidos para captación, pendientes y resumen; bitácora real para WF-01. Faltan JSON importables, credenciales, envío real y verificación en n8n |
 | Recuperación de contraseña | Parcial | Código backend/frontend y migración 08; falta proveedor de correo real |
 | Consentimiento y Ley 8968 | Parcial | Registro de consentimientos y solicitudes; falta revisión legal de textos y proceso final |
 | Eliminación/anonimización de cuenta | Pendiente | Requiere reglas de retención y confirmación de identidad |
@@ -29,9 +29,10 @@
 
 ## Verificación actual
 
-- 5 suites y 31 pruebas aprobadas en el entorno local.
+- 7 suites y 44 pruebas aprobadas en el entorno local; las pruebas de rutas usan mocks y no sustituyen recorridos completos con PostgreSQL y n8n.
 - Build Vite aprobado. Hay advertencias de tamaño de bundles, sin fallo de compilación.
 - Migración 09 aplicada a `vyralex_dev`; columnas de campañas verificadas por lectura.
+- Migración 10 aplicada a `vyralex_dev`; falta configurar `N8N_COMPANY_ID` local y validar los tres workflows en n8n.
 - La creación, edición, aprobación y activación aún requieren una prueba manual completa en navegador con un usuario autorizado.
 
 ## Regla de entrega
