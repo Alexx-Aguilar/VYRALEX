@@ -69,7 +69,7 @@ describe('authentication endpoint', () => {
   test('revokes an authenticated session on logout', async () => {
     verifyMock.mockReturnValue({ sub: 1, role: 'Administrador', empresaId: 1, name: 'Demo', jti: '11111111-1111-1111-1111-111111111111' });
     queryMock
-      .mockResolvedValueOnce({ rowCount: 1, rows: [{ id: 1 }] })
+      .mockResolvedValueOnce({ rowCount: 1, rows: [{ id: 1, nombre: 'Demo', empresa_id: 1, rol: 'Administrador' }] })
       .mockResolvedValueOnce({ rowCount: 1, rows: [] })
       .mockResolvedValueOnce({ rowCount: 1, rows: [] });
 

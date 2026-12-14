@@ -11,6 +11,12 @@ class MockAiProviderConfigurationError extends Error { constructor() { super('Pr
 
 jest.unstable_mockModule('../src/config/db.js', () => ({ query: queryMock, getPool: jest.fn() }));
 jest.unstable_mockModule('jsonwebtoken', () => ({ default: { verify: verifyMock, sign: jest.fn() } }));
+// These tests cover route-level role rules; middleware session checks are tested separately.
+jest.unstable_mockModule('../src/middlewares/auth.js', () => ({
+  authenticate: (req, _res, next) => { req.user = verifyMock(); next(); },
+  allowRoles: (...roles) => (req, res, next) => roles.includes(req.user?.role)
+    ? next() : res.status(403).json({ ok: false, code: 'FORBIDDEN' })
+}));
 jest.unstable_mockModule('../src/services/aiProvider.js', () => ({
   AiProviderConfigurationError: MockAiProviderConfigurationError,
   runAgentProvider: runAgentProviderMock
