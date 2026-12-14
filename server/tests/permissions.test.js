@@ -77,6 +77,18 @@ describe('role authorization', () => {
     expect(queryMock.mock.calls[2][1]).toEqual([1, 8]);
   });
 
+  test('editing a draft revokes its previous human approval', async () => {
+    verifyMock.mockReturnValue({ sub: 1, role: 'Marketing', empresaId: 1, name: 'Marketing Demo' });
+    queryMock.mockResolvedValueOnce({ rowCount: 1, rows: [{ id: 8, estado: 'borrador', aprobado_por: 1 }] })
+      .mockResolvedValueOnce({ rowCount: 1, rows: [{ id: 8, estado: 'borrador', aprobado_por: null }] });
+    const response = await request(createApp()).put('/api/campanas/8').set('Authorization', 'Bearer valid-token')
+      .send({ titular: 'Nuevo titular de campaña' });
+    expect(response.status).toBe(200);
+    expect(response.body.data.aprobado_por).toBeNull();
+    expect(queryMock.mock.calls[1][0]).toContain('aprobado_por = NULL');
+    expect(queryMock.mock.calls[1][1]).toEqual(['Nuevo titular de campaña', 1, 8]);
+  });
+
   test('allows sales to advance an opportunity stage', async () => {
     verifyMock.mockReturnValue({ sub: 2, role: 'Ventas', empresaId: 1, name: 'Ventas Demo' });
     queryMock.mockResolvedValue({ rowCount: 1, rows: [{ id: 4, etapa_id: 2 }] });

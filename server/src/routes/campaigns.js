@@ -6,7 +6,7 @@ import { authenticate, allowRoles } from '../middlewares/auth.js';
 const router = Router();
 const idSchema = z.coerce.number().int().positive();
 const optionalText = (min, max) => z.string().trim().min(min).max(max).optional().nullable();
-const campaignSchema = z.object({
+const campaignFields = z.object({
   nombre: z.string().trim().min(2).max(150),
   canalId: z.number().int().positive(),
   presupuesto: z.number().finite().nonnegative(),
@@ -17,7 +17,8 @@ const campaignSchema = z.object({
   kpiPrincipal: optionalText(3, 160), formato: optionalText(3, 160),
   titular: optionalText(5, 200), cuerpo: optionalText(15, 10000), cta: optionalText(3, 160),
   plataforma: optionalText(3, 160), destinoUrl: optionalText(3, 500)
-}).strict().refine((c) => !c.fechaInicio || !c.fechaFin || c.fechaFin >= c.fechaInicio, {
+}).strict();
+const campaignSchema = campaignFields.refine((c) => !c.fechaInicio || !c.fechaFin || c.fechaFin >= c.fechaInicio, {
   path: ['fechaFin'], message: 'La fecha final debe ser posterior al inicio'
 });
 const columns = {
@@ -68,7 +69,7 @@ router.post('/', allowRoles('Administrador', 'Marketing'), async (req, res, next
 router.put('/:id', allowRoles('Administrador', 'Marketing'), async (req, res, next) => {
   try {
     if (!idSchema.safeParse(req.params.id).success) return invalid(res);
-    const parsed = campaignSchema.partial().safeParse(req.body);
+    const parsed = campaignFields.partial().safeParse(req.body);
     if (!parsed.success) return invalid(res);
     const entries = Object.entries(parsed.data);
     if (!entries.length) return res.status(422).json({ ok: false, code: 'EMPTY_UPDATE', message: 'No hay cambios' });
