@@ -26,7 +26,17 @@ router.post('/', allowRoles('Administrador', 'Ventas'), async (req, res, next) =
     const parsed = opportunitySchema.safeParse(req.body);
     if (!parsed.success) return res.status(422).json({ ok: false, code: 'VALIDATION_ERROR', message: 'Datos de oportunidad inválidos' });
     const o = parsed.data;
-    const result = await query('INSERT INTO oportunidades (empresa_id, prospecto_id, cliente_id, etapa_id, responsable_id, monto_estimado, proximo_seguimiento) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *', [req.user.empresaId, o.prospectoId || null, o.clienteId || null, o.etapaId, req.user.sub, o.montoEstimado, o.proximoSeguimiento || null]);
+    const result = await query(`INSERT INTO oportunidades
+      (empresa_id, prospecto_id, cliente_id, etapa_id, responsable_id, monto_estimado, proximo_seguimiento)
+      SELECT $1, p.id, c.id, e.id, $5, $6, $7
+      FROM etapas_comerciales e
+      LEFT JOIN prospectos p ON p.id = $2 AND p.empresa_id = $1
+      LEFT JOIN clientes c ON c.id = $3 AND c.empresa_id = $1
+      WHERE e.id = $4 AND ($2::int IS NULL OR p.id IS NOT NULL)
+        AND ($3::int IS NULL OR c.id IS NOT NULL) RETURNING *`,
+    [req.user.empresaId, o.prospectoId || null, o.clienteId || null, o.etapaId,
+      req.user.sub, o.montoEstimado, o.proximoSeguimiento || null]);
+    if (!result.rowCount) return res.status(422).json({ ok: false, code: 'INVALID_RELATION', message: 'Prospecto, cliente o etapa no válidos para esta empresa' });
     res.status(201).json({ ok: true, data: result.rows[0] });
   } catch (error) { next(error); }
 });

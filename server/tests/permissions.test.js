@@ -103,6 +103,16 @@ describe('role authorization', () => {
     expect(response.body.data.etapa_id).toBe(2);
   });
 
+  test('does not create an opportunity with another company prospect', async () => {
+    verifyMock.mockReturnValue({ sub: 2, role: 'Ventas', empresaId: 1, name: 'Ventas Demo' });
+    queryMock.mockResolvedValue({ rowCount: 0, rows: [] });
+    const response = await request(createApp()).post('/api/oportunidades').set('Authorization', 'Bearer valid-token')
+      .send({ prospectoId: 99, etapaId: 1 });
+    expect(response.status).toBe(422);
+    expect(queryMock.mock.calls[0][0]).toContain('p.empresa_id = $1');
+    expect(queryMock.mock.calls[0][1][0]).toBe(1);
+  });
+
   test('returns dashboard summary for an authorized role', async () => {
     verifyMock.mockReturnValue({ sub: 1, role: 'Gerencia', empresaId: 1, name: 'Gerencia Demo' });
     queryMock
@@ -198,6 +208,16 @@ describe('role authorization', () => {
     const response = await request(createApp()).post('/api/ventas').set('Authorization', 'Bearer valid-token').send({ oportunidadId: 4, monto: 50000, moneda: 'CRC' });
     expect(response.status).toBe(201);
     expect(response.body.data.moneda).toBe('CRC');
+  });
+
+  test('rejects a sale unless the opportunity is won and the client belongs to the company', async () => {
+    verifyMock.mockReturnValue({ sub: 2, role: 'Ventas', empresaId: 1, name: 'Ventas Demo' });
+    queryMock.mockResolvedValue({ rowCount: 0, rows: [] });
+    const response = await request(createApp()).post('/api/ventas').set('Authorization', 'Bearer valid-token')
+      .send({ oportunidadId: 4, clienteId: 99, monto: 50000, moneda: 'CRC' });
+    expect(response.status).toBe(422);
+    expect(queryMock.mock.calls[0][0]).toContain("e.nombre = 'Ganado'");
+    expect(queryMock.mock.calls[0][0]).toContain('c.empresa_id = $1');
   });
 
   test('requires exchange data for USD sales', async () => {
