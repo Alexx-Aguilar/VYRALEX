@@ -1,84 +1,240 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-
-const palettes = ['#a988ff', '#53e0dc', '#c4b2ff', '#8b6cff', '#d9d0ff', '#43cbd0', '#e9e1ff', '#6ed8d3'];
-const positions = [[-2.8, 1.15, 0], [-0.95, 1.65, -0.2], [0.95, 1.65, -0.2], [2.8, 1.15, 0], [-2.8, -1.15, 0], [-0.95, -1.65, -0.2], [0.95, -1.65, -0.2], [2.8, -1.15, 0]];
+import { Line, PerspectiveCamera, Sparkles, View } from '@react-three/drei';
+import * as THREE from 'three';
+import gsap from 'gsap';
+import StudioLighting from './3d/StudioLighting.jsx';
+import CoreSculpture from './3d/CoreSculpture.jsx';
+import AgentSculptureMesh from './3d/AgentSculptures3D.jsx';
 
 function useReducedMotionPreference() {
-  const [reducedMotion, setReducedMotion] = React.useState(false);
-  React.useEffect(() => {
-    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const update = () => setReducedMotion(mediaQuery.matches);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setReducedMotion(mq.matches);
     update();
-    mediaQuery.addEventListener?.('change', update);
-    return () => mediaQuery.removeEventListener?.('change', update);
+    mq.addEventListener?.('change', update);
+    return () => mq.removeEventListener?.('change', update);
   }, []);
   return reducedMotion;
 }
 
-function AgentShape({ index, color, selected }) {
-  const scale = selected ? 1.35 : 1;
-  const common = { color, emissive: color, emissiveIntensity: selected ? 1.3 : .55, metalness: .35, roughness: .18, transparent: true, opacity: .9 };
-  if (index === 1) return <group scale={scale}><mesh rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[.42, .045, 12, 48]} /><meshStandardMaterial {...common} /></mesh><mesh rotation={[.3, 0, .6]}><torusGeometry args={[.34, .035, 12, 48]} /><meshStandardMaterial color="#53e0dc" emissive="#53e0dc" emissiveIntensity={selected ? 1.4 : .6} /></mesh></group>;
-  if (index === 2) return <mesh scale={scale} rotation={[.2, .4, .1]}><coneGeometry args={[.48, .85, 3]} /><meshPhysicalMaterial {...common} transmission={.45} thickness={.5} /></mesh>;
-  if (index === 3) return <mesh scale={scale}><torusKnotGeometry args={[.27, .075, 64, 10, 2, 3]} /><meshStandardMaterial {...common} /></mesh>;
-  if (index === 4) return <mesh scale={scale}><cylinderGeometry args={[.42, .42, .45, 6]} /><meshPhysicalMaterial {...common} transmission={.35} thickness={.35} /></mesh>;
-  if (index === 5) return <mesh scale={scale} rotation={[0, 0, Math.PI / 8]}><cylinderGeometry args={[.52, .16, .18, 8]} /><meshStandardMaterial {...common} /></mesh>;
-  if (index === 6) return <group scale={scale}>{[0, 1, 2].map((item) => <mesh key={item} position={[(item - 1) * .28, Math.sin(item) * .23, 0]}><sphereGeometry args={[.1, 16, 16]} /><meshStandardMaterial {...common} /></mesh>)}</group>;
-  if (index === 7) return <mesh scale={scale}><dodecahedronGeometry args={[.5, 0]} /><meshPhysicalMaterial {...common} transmission={.48} thickness={.7} /></mesh>;
-  return <mesh scale={scale} rotation={[.2, .4, .1]}><octahedronGeometry args={[.55, 0]} /><meshPhysicalMaterial {...common} transmission={.42} thickness={.6} /></mesh>;
-}
+const ORBIT_COORDS = [
+  [-2.85, 0.72, 0.45],
+  [-1.75, 1.35, -0.95],
+  [0.0, 1.55, -1.35],
+  [1.75, 1.35, -0.95],
+  [2.85, 0.72, 0.45],
+  [1.95, -1.05, 0.85],
+  [0.0, -1.38, 1.15],
+  [-1.95, -1.05, 0.85]
+];
 
-function SelectionHalo({ color, selected }) {
-  if (!selected) return null;
-  return <mesh rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[.78, .018, 10, 64]} /><meshBasicMaterial color={color} transparent opacity={.82} /></mesh>;
-}
-
-function ParticleField() {
-  const positions = React.useMemo(() => {
-    const values = new Float32Array(180);
-    for (let index = 0; index < values.length; index += 3) {
-      values[index] = (Math.random() - .5) * 7;
-      values[index + 1] = (Math.random() - .5) * 4.5;
-      values[index + 2] = (Math.random() - .5) * 2;
-    }
-    return values;
-  }, []);
-  return <points><bufferGeometry><bufferAttribute attach="attributes-position" count={positions.length / 3} args={[positions, 3]} /></bufferGeometry><pointsMaterial size={.035} color="#c4b2ff" transparent opacity={.72} /></points>;
-}
-
-function AgentNode({ agent, index, selected, onSelect }) {
-  const ref = useRef();
-  const reducedMotion = useReducedMotionPreference();
-  const color = palettes[index];
-  useFrame((state) => {
-    if (!ref.current || reducedMotion) return;
-    ref.current.rotation.y += .008 + index * .001;
-    ref.current.position.y = positions[index][1] + Math.sin(state.clock.elapsedTime * 1.2 + index) * .055;
-  });
-  return <group ref={ref} position={positions[index]} onClick={(event) => { event.stopPropagation(); onSelect(agent); }} onPointerOver={() => { document.body.style.cursor = 'pointer'; }} onPointerOut={() => { document.body.style.cursor = 'default'; }}><SelectionHalo color={color} selected={selected} /><AgentShape index={index} color={color} selected={selected} /><pointLight color={color} intensity={selected ? 1.2 : .22} distance={2} /></group>;
-}
-
-function CameraFocus({ selected }) {
+function UniverseCameraController({ selectedCode, agents, reducedMotion }) {
   const { camera } = useThree();
-  useFrame(() => {
-    const target = selected ? 7.25 : 9;
-    camera.position.z += (target - camera.position.z) * .045;
-    camera.lookAt(0, 0, 0);
+  const targetLook = useRef(new THREE.Vector3(0, 0, 0));
+
+  useEffect(() => {
+    const idx = agents.findIndex((a) => a.code === selectedCode);
+    if (idx === -1) {
+      if (reducedMotion) {
+        camera.position.set(0, 0.25, 7.6);
+        targetLook.current.set(0, 0, 0);
+        camera.lookAt(0, 0, 0);
+        return;
+      }
+      gsap.to(camera.position, {
+        x: 0,
+        y: 0.25,
+        z: 7.6,
+        duration: 0.9,
+        ease: 'power3.out'
+      });
+      gsap.to(targetLook.current, {
+        x: 0,
+        y: 0,
+        z: 0,
+        duration: 0.9,
+        ease: 'power3.out'
+      });
+    } else {
+      const [ax, ay, az] = ORBIT_COORDS[idx];
+      const zoomPos = new THREE.Vector3(ax * 0.65, ay + 0.15, az + 3.25);
+      if (reducedMotion) {
+        camera.position.copy(zoomPos);
+        targetLook.current.set(ax, ay, az);
+        camera.lookAt(ax, ay, az);
+        return;
+      }
+      gsap.to(camera.position, {
+        x: zoomPos.x,
+        y: zoomPos.y,
+        z: zoomPos.z,
+        duration: 0.95,
+        ease: 'power3.out'
+      });
+      gsap.to(targetLook.current, {
+        x: ax,
+        y: ay,
+        z: az,
+        duration: 0.95,
+        ease: 'power3.out'
+      });
+    }
+  }, [selectedCode, agents, camera, reducedMotion]);
+
+  useFrame((state) => {
+    if (!selectedCode && !reducedMotion) {
+      camera.position.x = THREE.MathUtils.lerp(camera.position.x, state.pointer.x * 0.65, 0.04);
+      camera.position.y = THREE.MathUtils.lerp(camera.position.y, 0.25 + state.pointer.y * 0.45, 0.04);
+    }
+    camera.lookAt(targetLook.current);
   });
+
   return null;
 }
 
-function UniverseLinks() {
-  const links = [[0, 1], [1, 2], [2, 3], [4, 5], [5, 6], [6, 7], [0, 4], [3, 7]];
-  return <group>{links.map(([from, to]) => <LinkLine key={`${from}-${to}`} from={positions[from]} to={positions[to]} color={from % 2 ? '#53e0dc' : '#a988ff'} />)}</group>;
+function ConstellationNode({ agent, index, selected, onSelect, reducedMotion }) {
+  const [hovered, setHovered] = useState(false);
+  const posRef = useRef();
+  const basePos = ORBIT_COORDS[index];
+
+  useFrame((state) => {
+    if (!posRef.current || reducedMotion) return;
+    const t = state.clock.elapsedTime;
+    posRef.current.position.y = basePos[1] + Math.sin(t * 1.1 + index * 0.8) * 0.07;
+  });
+
+  return (
+    <group
+      ref={posRef}
+      position={basePos}
+      scale={selected ? 0.82 : hovered ? 0.72 : 0.62}
+      onClick={(e) => {
+        e.stopPropagation();
+        onSelect(agent);
+      }}
+      onPointerOver={(e) => {
+        e.stopPropagation();
+        setHovered(true);
+        document.body.style.cursor = 'pointer';
+      }}
+      onPointerOut={() => {
+        setHovered(false);
+        document.body.style.cursor = 'default';
+      }}
+    >
+      <AgentSculptureMesh
+        code={agent.code}
+        selected={selected}
+        hovered={hovered}
+        reducedMotion={reducedMotion}
+      />
+      {(selected || hovered) && (
+        <mesh position={[0, -0.82, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.72, 0.018, 12, 48]} />
+          <meshBasicMaterial color={agent.accentColor || '#a78bfa'} transparent opacity={0.85} />
+        </mesh>
+      )}
+    </group>
+  );
 }
 
-function LinkLine({ from, to, color }) {
-  const points = React.useMemo(() => new Float32Array([...from, ...to]), [from, to]);
-  return <line><bufferGeometry><bufferAttribute attach="attributes-position" count={2} args={[points, 3]} /></bufferGeometry><lineBasicMaterial color={color} transparent opacity={.24} /></line>;
+function ConstellationLinks({ agents, selectedCode }) {
+  const origin = useMemo(() => [0, 0, 0], []);
+  return (
+    <group>
+      {ORBIT_COORDS.map((coord, idx) => {
+        const agent = agents[idx];
+        const isSelected = agent?.code === selectedCode;
+        return (
+          <Line
+            key={agent?.code || idx}
+            points={[origin, coord]}
+            color={isSelected ? '#23d9d2' : '#7c3aed'}
+            lineWidth={isSelected ? 1.8 : 0.75}
+            transparent
+            opacity={isSelected ? 0.85 : 0.25}
+          />
+        );
+      })}
+    </group>
+  );
 }
 
-export default function AgentUniverse3D({ agents, selected, onSelect }) {
-  return <div className="agent-universe-3d" aria-label="Universo tridimensional de agentes VYRALEX"><Canvas dpr={[1, 1.6]} camera={{ position: [0, 0, 9], fov: 42 }} gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}><CameraFocus selected={selected} /><ambientLight intensity={.65} /><pointLight position={[0, 3, 5]} color="#d8caff" intensity={4} /><pointLight position={[-4, -2, 2]} color="#53e0dc" intensity={3} /><UniverseLinks /><ParticleField />{agents.map((agent, index) => <AgentNode key={agent.code} agent={agent} index={index} selected={selected === agent.code} onSelect={onSelect} />)}</Canvas><div className="universe-orbit orbit-a" /><div className="universe-orbit orbit-b" /></div>;
+/**
+ * Hero / Constellation 3D View rendered inside the shared single Canvas
+ */
+export function UniverseStageView({ agents, selectedCode, onSelect, className = '' }) {
+  const reducedMotion = useReducedMotionPreference();
+
+  return (
+    <View className={`universe-stage-view ${className}`}>
+      <PerspectiveCamera makeDefault position={[0, 0.25, 7.6]} fov={40} />
+      <StudioLighting intensity={1.05} />
+      <UniverseCameraController
+        selectedCode={selectedCode}
+        agents={agents}
+        reducedMotion={reducedMotion}
+      />
+      {!reducedMotion && (
+        <Sparkles count={48} scale={[8, 4.5, 4]} size={1.6} speed={0.22} color="#c4b5fd" opacity={0.55} />
+      )}
+      <group scale={0.78}>
+        <CoreSculpture variant="compact" interactive={!selectedCode} hovered={Boolean(selectedCode)} />
+      </group>
+      <ConstellationLinks agents={agents} selectedCode={selectedCode} />
+      {agents.map((agent, index) => (
+        <ConstellationNode
+          key={agent.code}
+          agent={agent}
+          index={index}
+          selected={selectedCode === agent.code}
+          onSelect={onSelect}
+          reducedMotion={reducedMotion}
+        />
+      ))}
+    </View>
+  );
+}
+
+/**
+ * Individual Agent 3D Sculpture Card View rendered in the SAME single WebGL Canvas
+ */
+export function AgentCardSculptureView({ agent, selected = false, hovered = false }) {
+  const reducedMotion = useReducedMotionPreference();
+
+  return (
+    <View className="agent-card-3d-view">
+      <PerspectiveCamera makeDefault position={[0, 0.08, 2.55]} fov={36} />
+      <ambientLight intensity={0.7} color="#ddd6fe" />
+      <hemisphereLight color="#f5f3ff" groundColor="#090a14" intensity={1.15} />
+      <directionalLight position={[2.8, 3.5, 3.2]} color="#ffffff" intensity={3.4} />
+      <directionalLight position={[-3.2, 1.5, -1.5]} color={agent.accentColor || '#8b5cf6'} intensity={2.6} />
+      <pointLight position={[1.8, -1.2, 2.0]} color={agent.secondaryColor || '#23d9d2'} intensity={3.2} distance={6} />
+      <pointLight position={[-1.6, 1.8, 1.6]} color="#a78bfa" intensity={2.4} distance={6} />
+      <AgentSculptureMesh
+        code={agent.code}
+        selected={selected}
+        hovered={hovered}
+        reducedMotion={reducedMotion}
+      />
+    </View>
+  );
+}
+
+/**
+ * Single shared WebGL Canvas portal powering all Intelligence Universe 3D views
+ */
+export function SharedUniverseCanvas({ eventSource }) {
+  return (
+    <Canvas
+      className="universe-shared-canvas"
+      eventSource={eventSource}
+      dpr={[1, 1.75]}
+      gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}
+    >
+      <View.Port />
+    </Canvas>
+  );
 }
