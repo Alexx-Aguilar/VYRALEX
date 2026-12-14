@@ -6,6 +6,7 @@ const VyralexCore3D = React.lazy(() => import('./components/VyralexCore3D.jsx'))
 import DynamicDock from './components/DynamicDock.jsx';
 import IntelligenceUniverse from './components/IntelligenceUniverse.jsx';
 import AutomationEngine from './components/AutomationEngine.jsx';
+import PasswordReset from './components/PasswordReset.jsx';
 
 const API_URL = 'http://localhost:3000/api';
 
@@ -126,6 +127,6 @@ function Health() {
   return <main className="shell"><section className="card"><h2>Estado del sistema</h2><p>{status}</p><Link to="/">Volver</Link></section></main>;
 }
 
-function App() { return <Routes><Route path="/" element={<Home />} /><Route path="/health" element={<Health />} /><Route path="/login" element={<Login />} /><Route path="/dashboard" element={<Dashboard />} /></Routes>; }
+function App() { return <Routes><Route path="/" element={<Home />} /><Route path="/health" element={<Health />} /><Route path="/login" element={<Login />} /><Route path="/password-reset" element={<PasswordReset />} /><Route path="/dashboard" element={<Dashboard />} /></Routes>; }
 
 createRoot(document.getElementById('root')).render(<BrowserRouter><App /></BrowserRouter>);
