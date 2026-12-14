@@ -13,7 +13,7 @@ import {
   UserCheck,
   X
 } from 'lucide-react';
-import { apiRequest, formatCRC, formatUSD } from '../../lib/api.js';
+import { apiRequest, formatCRC } from '../../lib/api.js';
 
 const PIPELINE_STAGES = [
   { id: 1, key: 'nuevo', title: 'Prospección', color: '#8b5cf6' },
@@ -22,23 +22,12 @@ const PIPELINE_STAGES = [
   { id: 4, key: 'ganado', title: 'Cierre', color: '#10b981' }
 ];
 
-const DEMO_OPPORTUNITIES = [
-  { id: 'demo-1', titulo: 'Hotel Paraíso Azul', servicio: 'Servicios de marketing', etapa_id: 1, monto_estimado: 3500000, prioridad: 'Alta', fecha: '12 nov', isDemo: true },
-  { id: 'demo-2', titulo: 'Ecotours CR', servicio: 'Estrategia digital', etapa_id: 1, monto_estimado: 2800000, prioridad: 'Media', fecha: '10 nov', isDemo: true },
-  { id: 'demo-3', titulo: 'Academia Sport CR', servicio: 'Generación de leads', etapa_id: 2, monto_estimado: 7500000, prioridad: 'Alta', fecha: '14 nov', isDemo: true },
-  { id: 'demo-4', titulo: 'Clínica Vida Plena', servicio: 'Posicionamiento', etapa_id: 2, monto_estimado: 4900000, prioridad: 'Media', fecha: '13 nov', isDemo: true },
-  { id: 'demo-5', titulo: 'Universidad del Valle', servicio: 'Campaña educativa', etapa_id: 3, monto_estimado: 9000000, prioridad: 'Alta', fecha: '17 nov', isDemo: true },
-  { id: 'demo-6', titulo: 'Desarrollos del Istmo', servicio: 'Estrategia 360°', etapa_id: 3, monto_estimado: 6800000, prioridad: 'Alta', fecha: '18 nov', isDemo: true },
-  { id: 'demo-7', titulo: 'Hotel Pacific Breeze', servicio: 'Campaña + CRM', etapa_id: 4, monto_estimado: 5500000, prioridad: 'Ganada', fecha: '18 nov', isDemo: true },
-  { id: 'demo-8', titulo: 'Gimnasio Active CR', servicio: 'ADS + Automatización', etapa_id: 4, monto_estimado: 4250000, prioridad: 'Ganada', fecha: '17 nov', isDemo: true }
-];
-
 export default function SalesDimension({ subView, onChangeSubView }) {
   const [opportunities, setOpportunities] = useState([]);
   const [prospects, setProspects] = useState([]);
   const [clients, setClients] = useState([]);
   const [sales, setSales] = useState([]);
-  const [bccrRate, setBccrRate] = useState(515);
+  const [bccrRate, setBccrRate] = useState(null);
   const [search, setSearch] = useState('');
   const [viewMode, setViewMode] = useState('kanban');
   const [draggedId, setDraggedId] = useState(null);
@@ -48,11 +37,8 @@ export default function SalesDimension({ subView, onChangeSubView }) {
   const [oppForm, setOppForm] = useState({ prospectoId: '', clienteId: '', etapaId: 1, montoEstimado: '', proximoSeguimiento: '' });
   const [prospectForm, setProspectForm] = useState({ nombre: '', email: '', telefono: '', estado: 'nuevo' });
   const [clientForm, setClientForm] = useState({ nombre: '', email: '', telefono: '' });
-  const [saleForm, setSaleForm] = useState({ oportunidadId: '', clienteId: '', monto: '', moneda: 'CRC', tipoCambio: '515' });
-  const [cxNotes, setCxNotes] = useState([
-    { id: 1, client: 'Hotel Pacific Breeze', subject: 'Consulta sobre facturación USD/CRC', priority: 'Alta', status: 'Abierta', rating: 5 },
-    { id: 2, client: 'Clínica Vida Plena', subject: 'Solicitud de reporte mensual automático', priority: 'Media', status: 'En seguimiento', rating: 5 }
-  ]);
+  const [saleForm, setSaleForm] = useState({ oportunidadId: '', clienteId: '', monto: '', moneda: 'CRC', tipoCambio: '' });
+  const [cxNotes, setCxNotes] = useState([]);
   const [cxInput, setCxInput] = useState({ client: '', subject: '', priority: 'Media' });
 
   async function loadAll() {
@@ -82,14 +68,14 @@ export default function SalesDimension({ subView, onChangeSubView }) {
           setSaleForm((prev) => ({ ...prev, tipoCambio: String(val) }));
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        setBccrRate(null);
+        setSaleForm((prev) => ({ ...prev, tipoCambio: '' }));
+      });
   }, [subView]);
 
-  const showingDemoPipeline = opportunities.length === 0;
   const activeOpps = useMemo(() => {
-    const source = showingDemoPipeline
-      ? DEMO_OPPORTUNITIES
-      : opportunities.map((o) => {
+    const source = opportunities.map((o) => {
           const p = prospects.find((x) => x.id === o.prospecto_id);
           const c = clients.find((x) => x.id === o.cliente_id);
           return {
@@ -103,13 +89,9 @@ export default function SalesDimension({ subView, onChangeSubView }) {
     if (!search.trim()) return source;
     const q = search.toLowerCase();
     return source.filter((item) => item.titulo.toLowerCase().includes(q) || item.servicio.toLowerCase().includes(q));
-  }, [opportunities, prospects, clients, search, showingDemoPipeline]);
+  }, [opportunities, prospects, clients, search]);
 
   async function moveStage(id, targetStageId) {
-    if (String(id).startsWith('demo-')) {
-      setStatusMsg('Tarjeta de demostración. Crea un prospecto y una oportunidad real para mover etapas en PostgreSQL.');
-      return;
-    }
     const previous = [...opportunities];
     setOpportunities((prev) => prev.map((o) => (o.id === id ? { ...o, etapa_id: targetStageId } : o)));
     try {
@@ -206,7 +188,10 @@ export default function SalesDimension({ subView, onChangeSubView }) {
     e.preventDefault();
     try {
       const monto = Number(saleForm.monto || 0);
-      const rate = Number(saleForm.tipoCambio || bccrRate);
+      if (saleForm.moneda === 'USD' && (!bccrRate || bccrRate <= 0)) {
+        throw new Error('No hay un tipo de cambio BCCR disponible para registrar la venta en USD.');
+      }
+      const rate = bccrRate;
       const montoCrc = saleForm.moneda === 'USD' ? Number((monto * rate).toFixed(2)) : monto;
       await apiRequest('/ventas', {
         method: 'POST',
@@ -219,7 +204,7 @@ export default function SalesDimension({ subView, onChangeSubView }) {
           montoCrc
         })
       });
-      setSaleForm({ oportunidadId: '', clienteId: '', monto: '', moneda: 'CRC', tipoCambio: String(bccrRate) });
+      setSaleForm({ oportunidadId: '', clienteId: '', monto: '', moneda: 'CRC', tipoCambio: bccrRate ? String(bccrRate) : '' });
       setModalType(null);
       setStatusMsg('Venta registrada en PostgreSQL.');
       await loadAll();
@@ -253,8 +238,8 @@ export default function SalesDimension({ subView, onChangeSubView }) {
                         ? 'Atención al cliente (CX)'
                         : 'Pipeline de ventas'}
             </h1>
-            {showingDemoPipeline && subView === 'pipeline' && (
-              <span className="vx-demo-pill">Datos de demostración</span>
+            {opportunities.length === 0 && subView === 'pipeline' && (
+              <span className="vx-demo-pill">Sin oportunidades registradas</span>
             )}
           </div>
           <p className="vx-page-sub">
@@ -363,7 +348,7 @@ export default function SalesDimension({ subView, onChangeSubView }) {
                         <article
                           key={card.id}
                           className="vx-kanban-card"
-                          draggable={!card.isDemo}
+                          draggable
                           onDragStart={() => setDraggedId(card.id)}
                         >
                           <div className="vx-kanban-card-top">
@@ -379,7 +364,7 @@ export default function SalesDimension({ subView, onChangeSubView }) {
                             >
                               {card.prioridad} · {card.fecha}
                             </span>
-                            {!card.isDemo && stage.id < 4 && (
+                            {stage.id < 4 && (
                               <button
                                 type="button"
                                 className="vx-mini-advance"
@@ -423,7 +408,7 @@ export default function SalesDimension({ subView, onChangeSubView }) {
                           <td className="vx-mono">{formatCRC(o.monto_estimado)}</td>
                           <td>{o.fecha}</td>
                           <td>
-                            {!o.isDemo && Number(o.etapa_id) < 4 ? (
+                            {Number(o.etapa_id) < 4 ? (
                               <button
                                 type="button"
                                 className="vx-table-btn-cyan"
@@ -432,7 +417,7 @@ export default function SalesDimension({ subView, onChangeSubView }) {
                                 Avanzar etapa
                               </button>
                             ) : (
-                              <span className="vx-muted-xs">{o.isDemo ? 'Demo' : 'Cerrada'}</span>
+                              <span className="vx-muted-xs">Cerrada</span>
                             )}
                           </td>
                         </tr>
@@ -550,7 +535,7 @@ export default function SalesDimension({ subView, onChangeSubView }) {
       {subView === 'ventas' && (
         <div className="vx-glass-card vx-table-card">
           <div className="vx-table-head-bar">
-            <span>Tipo de cambio aplicado de referencia: <strong>₡{bccrRate.toFixed(2)}</strong></span>
+            <span>Tipo de cambio BCCR: <strong>{bccrRate ? `₡${bccrRate.toFixed(2)}` : 'No disponible'}</strong></span>
           </div>
           <div className="vx-table-scroll">
             <table className="vx-table">
@@ -600,7 +585,7 @@ export default function SalesDimension({ subView, onChangeSubView }) {
                   <span className="vx-activity-icon tone-violet"><PhoneCall size={14} /></span>
                   <div className="vx-activity-text">
                     <strong>{o.titulo} · {formatCRC(o.monto_estimado)}</strong>
-                    <small>Próximo seguimiento: {o.fecha} {o.isDemo ? '· Demo' : ''}</small>
+                    <small>Próximo seguimiento: {o.fecha}</small>
                   </div>
                 </div>
               ))}
@@ -633,24 +618,26 @@ export default function SalesDimension({ subView, onChangeSubView }) {
               <span className="vx-demo-pill">Vista prototipo CX</span>
             </div>
             <div className="vx-activity-list">
+              {cxNotes.length === 0 && <p className="vx-muted-sm">Sin consultas en esta vista. El módulo aún no guarda datos en PostgreSQL.</p>}
               {cxNotes.map((item) => (
                 <div key={item.id} className="vx-activity-item">
                   <span className="vx-activity-icon tone-cyan"><MessageSquareHeart size={15} /></span>
                   <div className="vx-activity-text">
                     <strong>{item.client} — {item.subject}</strong>
-                    <small>Prioridad: {item.priority} · Estado: {item.status} · ★ {item.rating}/5</small>
+                    <small>Prioridad: {item.priority} · Estado: {item.status} · Solo en esta sesión</small>
                   </div>
                 </div>
               ))}
             </div>
           </article>
           <article className="vx-glass-card vx-panel-card">
-            <h3>Registrar consulta rápida</h3>
+            <h3>Borrador local de consulta</h3>
+            <p className="vx-muted-sm">Esta vista es un prototipo: la información no se guarda en PostgreSQL.</p>
             <form
               className="vx-compact-form"
               onSubmit={(e) => {
                 e.preventDefault();
-                setCxNotes((prev) => [{ id: Date.now(), ...cxInput, status: 'Abierta', rating: 5 }, ...prev]);
+                setCxNotes((prev) => [{ id: Date.now(), ...cxInput, status: 'Borrador' }, ...prev]);
                 setCxInput({ client: '', subject: '', priority: 'Media' });
               }}
             >
@@ -684,7 +671,7 @@ export default function SalesDimension({ subView, onChangeSubView }) {
                 </select>
               </label>
               <button type="submit" className="vx-btn vx-btn-primary">
-                <CheckCircle2 size={15} /> Registrar consulta
+                <CheckCircle2 size={15} /> Añadir a vista local
               </button>
             </form>
           </article>
@@ -873,15 +860,18 @@ export default function SalesDimension({ subView, onChangeSubView }) {
                       step="0.01"
                       required
                       value={saleForm.tipoCambio}
-                      onChange={(e) => setSaleForm({ ...saleForm, tipoCambio: e.target.value })}
+                      readOnly
+                      aria-label="Tipo de cambio obtenido del BCCR"
                     />
                     <small className="vx-muted-xs">
-                      Equivalente estimado: {formatCRC(Number(saleForm.monto || 0) * Number(saleForm.tipoCambio || bccrRate))}
+                      {bccrRate
+                        ? `Equivalente estimado: ${formatCRC(Number(saleForm.monto || 0) * bccrRate)}`
+                        : 'Consulta BCCR no disponible; no se puede registrar una venta USD.'}
                     </small>
                   </label>
                 )}
-                <button type="submit" className="vx-btn vx-btn-primary">
-                  Confirmar venta ({formatUSD(Number(saleForm.monto || 0), bccrRate)})
+                <button type="submit" className="vx-btn vx-btn-primary" disabled={saleForm.moneda === 'USD' && !bccrRate}>
+                  Confirmar venta
                 </button>
               </form>
             )}
