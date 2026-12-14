@@ -2,22 +2,25 @@ import React, { useEffect, useState } from 'react';
 import {
   Area,
   AreaChart,
-  Bar,
-  BarChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis
 } from 'recharts';
 import { Coins, Download, RefreshCw } from 'lucide-react';
-import { apiRequest, DEMO_METRICS, formatCRC } from '../../lib/api.js';
+import { apiRequest, formatCRC } from '../../lib/api.js';
 
-const CHANNEL_PERF = [
-  { channel: 'Web', leads: 180, sales: 24 },
-  { channel: 'Redes', leads: 103, sales: 14 },
-  { channel: 'Correo', leads: 77, sales: 11 },
-  { channel: 'Evento', leads: 68, sales: 9 }
-];
+function monthlySales(sales) {
+  const totals = new Map();
+  for (const sale of sales) {
+    if (sale.estado !== 'confirmada' || !sale.fecha_venta) continue;
+    const month = String(sale.fecha_venta).slice(0, 7);
+    const amount = sale.moneda === 'CRC' ? Number(sale.monto_crc ?? sale.monto) : Number(sale.monto_crc);
+    if (!/^\d{4}-\d{2}$/.test(month) || !Number.isFinite(amount)) continue;
+    totals.set(month, (totals.get(month) || 0) + amount);
+  }
+  return [...totals].sort(([a], [b]) => a.localeCompare(b)).map(([month, total]) => ({ month, total }));
+}
 
 export default function LivingAnalytics({ subView = 'comerciales' }) {
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
@@ -26,10 +29,13 @@ export default function LivingAnalytics({ subView = 'comerciales' }) {
     'La consulta utiliza el servicio oficial del BCCR y requiere credenciales configuradas en el servidor.'
   );
   const [sales, setSales] = useState([]);
+  const [salesError, setSalesError] = useState('');
 
   useEffect(() => {
-    apiRequest('/ventas').then((r) => setSales(r.data || [])).catch(() => {});
+    apiRequest('/ventas').then((r) => setSales(r.data || [])).catch((error) => setSalesError(error.message));
   }, []);
+
+  const revenueByMonth = monthlySales(sales);
 
   async function consultBccr(event) {
     event.preventDefault();
@@ -45,10 +51,9 @@ export default function LivingAnalytics({ subView = 'comerciales' }) {
   }
 
   function exportCsv() {
-    const header = ['Mes,Ingresos_CRC,Inversion_Campanas_CRC'];
-    const lines = DEMO_METRICS.monthlyRevenue.map(
-      (row) => `${row.month},${row.total},${row.campaigns}`
-    );
+    if (!revenueByMonth.length) return;
+    const header = ['Mes,Ingresos_CRC'];
+    const lines = revenueByMonth.map((row) => `${row.month},${row.total}`);
     const blob = new Blob([`\uFEFF${header.concat(lines).join('\n')}`], {
       type: 'text/csv;charset=utf-8;'
     });
@@ -73,7 +78,7 @@ export default function LivingAnalytics({ subView = 'comerciales' }) {
           </p>
         </div>
         <div className="vx-header-controls">
-          <button type="button" className="vx-btn vx-btn-outline" onClick={exportCsv}>
+          <button type="button" className="vx-btn vx-btn-outline" onClick={exportCsv} disabled={!revenueByMonth.length}>
             <Download size={14} /> Exportar CSV
           </button>
         </div>
@@ -118,21 +123,17 @@ export default function LivingAnalytics({ subView = 'comerciales' }) {
           <article className="vx-glass-card vx-panel-card">
             <div className="vx-panel-head">
               <div>
-                <h3>Ingresos vs. Campañas (6 meses)</h3>
-                <small>Comparativa histórica (Datos de demostración)</small>
+                <h3>Ingresos por mes</h3>
+                <small>Ventas confirmadas registradas en CRC</small>
               </div>
             </div>
             <div className="vx-chart-box">
               <ResponsiveContainer width="100%" height={250}>
-                <AreaChart data={DEMO_METRICS.monthlyRevenue}>
+                <AreaChart data={revenueByMonth}>
                   <defs>
                     <linearGradient id="vxRevArea" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor="#23d9d2" stopOpacity={0.45} />
                       <stop offset="100%" stopColor="#23d9d2" stopOpacity={0} />
-                    </linearGradient>
-                    <linearGradient id="vxCampArea" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#8b5cf6" stopOpacity={0.45} />
-                      <stop offset="100%" stopColor="#8b5cf6" stopOpacity={0} />
                     </linearGradient>
                   </defs>
                   <XAxis dataKey="month" stroke="#6b7280" fontSize={12} tickLine={false} axisLine={false} />
@@ -152,36 +153,21 @@ export default function LivingAnalytics({ subView = 'comerciales' }) {
                     }}
                   />
                   <Area type="monotone" dataKey="total" name="Ingresos" stroke="#23d9d2" strokeWidth={2.2} fill="url(#vxRevArea)" />
-                  <Area type="monotone" dataKey="campaigns" name="Campañas" stroke="#a78bfa" strokeWidth={2} fill="url(#vxCampArea)" />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
+            {salesError && <p className="vx-muted-sm" role="alert">{salesError}</p>}
+            {!salesError && !revenueByMonth.length && <p className="vx-muted-sm">No hay ventas confirmadas para graficar.</p>}
           </article>
 
           <article className="vx-glass-card vx-panel-card">
             <div className="vx-panel-head">
               <div>
                 <h3>Rendimiento por canal</h3>
-                <small>Prospectos generados vs. cierres ({sales.length} ventas en BD)</small>
+                <small>Distribución comercial por canal</small>
               </div>
             </div>
-            <div className="vx-chart-box">
-              <ResponsiveContainer width="100%" height={250}>
-                <BarChart data={CHANNEL_PERF}>
-                  <XAxis dataKey="channel" stroke="#6b7280" fontSize={12} tickLine={false} axisLine={false} />
-                  <YAxis stroke="#6b7280" fontSize={11} tickLine={false} axisLine={false} />
-                  <Tooltip
-                    contentStyle={{
-                      background: '#0f101d',
-                      border: '1px solid rgba(35,217,210,0.35)',
-                      borderRadius: '10px'
-                    }}
-                  />
-                  <Bar dataKey="leads" name="Prospectos" fill="#8b5cf6" radius={[6, 6, 0, 0]} />
-                  <Bar dataKey="sales" name="Ventas" fill="#23d9d2" radius={[6, 6, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+            <p className="vx-muted-sm">La atribución por canal aún no está disponible en la API. No se muestran cifras de demostración.</p>
           </article>
         </div>
       )}

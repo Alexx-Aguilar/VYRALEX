@@ -17,10 +17,9 @@ import {
   Coins,
   Megaphone,
   TrendingUp,
-  UserPlus,
   Users
 } from 'lucide-react';
-import { apiRequest, DEMO_METRICS, formatCRC, formatUSD } from '../../lib/api.js';
+import { apiRequest, formatCRC, formatUSD } from '../../lib/api.js';
 
 function CustomBarTooltip({ active, payload, label }) {
   if (!active || !payload?.length) return null;
@@ -41,7 +40,7 @@ export default function GrowthCommandCenter({
   const [range, setRange] = useState('30d');
   const [recentExecutions, setRecentExecutions] = useState([]);
   const [salesList, setSalesList] = useState([]);
-  const [bccrRate, setBccrRate] = useState(515);
+  const [bccrRate, setBccrRate] = useState(null);
 
   useEffect(() => {
     apiRequest('/agentes/ejecuciones')
@@ -67,16 +66,16 @@ export default function GrowthCommandCenter({
       ? totalSalesCrc
       : Number(summary?.pipelineValue || 0) > 0
         ? Number(summary.pipelineValue)
-        : DEMO_METRICS.revenueCrc;
+        : 0;
 
-  const isDemoMode = !hasLiveRevenue || Number(summary?.prospects || 0) === 0;
-  const displayCampaigns = Number(summary?.campaigns || 0) || DEMO_METRICS.activeCampaigns;
-  const displayProspects = Number(summary?.prospects || 0) || DEMO_METRICS.newProspects;
+  const hasIncompleteData = !hasLiveRevenue || Number(summary?.prospects || 0) === 0;
+  const displayCampaigns = Number(summary?.campaigns || 0);
+  const displayProspects = Number(summary?.prospects || 0);
   const displayClients = Number(summary?.clients || 0);
   const conversionRate =
     displayProspects > 0 && displayClients > 0
       ? ((displayClients / displayProspects) * 100).toFixed(1)
-      : DEMO_METRICS.conversionRate;
+      : '0.0';
 
   const activityItems =
     recentExecutions.length > 0
@@ -87,31 +86,11 @@ export default function GrowthCommandCenter({
           title: `Agente ${ex.agente_codigo} · ${ex.estado}`,
           sub: ex.entrada_resumida?.slice(0, 56) || 'Ejecución registrada'
         }))
-      : [
-          {
-            id: 'd1',
-            icon: UserPlus,
-            tone: 'cyan',
-            title: 'Nuevo prospecto: Hotel Vista del Valle',
-            sub: 'hace 5 min · Datos demo'
-          },
-          {
-            id: 'd2',
-            icon: Megaphone,
-            tone: 'violet',
-            title: 'Campaña "Verano CR 2026" actualizada',
-            sub: 'hace 22 min · Datos demo'
-          },
-          {
-            id: 'd3',
-            icon: Bot,
-            tone: 'emerald',
-            title: 'Agente AG-05 generó 12 insights',
-            sub: 'hace 41 min · Datos demo'
-          }
-        ];
+      : [];
 
-  const peakMonth = DEMO_METRICS.monthlyRevenue[DEMO_METRICS.monthlyRevenue.length - 1];
+  const monthlyRevenue = [];
+  const prospectSources = [];
+  const peakMonth = { total: 0 };
 
   return (
     <div className="vx-module-wrap">
@@ -120,7 +99,7 @@ export default function GrowthCommandCenter({
         <div>
           <div className="vx-title-row">
             <h1>Growth Command Center</h1>
-            {isDemoMode && <span className="vx-demo-pill">Datos de demostración</span>}
+            {hasIncompleteData && <span className="vx-demo-pill">Datos insuficientes</span>}
           </div>
           <p className="vx-page-sub">
             Rendimiento integral del negocio · Costa Rica · Rol: {user?.role}
@@ -130,7 +109,7 @@ export default function GrowthCommandCenter({
         <div className="vx-header-controls">
           <div className="vx-bccr-chip" title="Tipo de cambio de referencia">
             <Coins size={14} />
-            <span>USD/CRC ₡{bccrRate.toFixed(2)}</span>
+            <span>USD/CRC {bccrRate ? `₡${bccrRate.toFixed(2)}` : 'No disponible'}</span>
           </div>
           <label className="vx-select-pill">
             <Calendar size={14} />
@@ -214,7 +193,6 @@ export default function GrowthCommandCenter({
           <strong className="vx-kpi-value">{formatCRC(displayRevenue)}</strong>
           <div className="vx-kpi-foot">
             <span className="vx-kpi-sub">≈ {formatUSD(displayRevenue, bccrRate)}</span>
-            <span className="vx-trend-up">+18.4% vs. período ant.</span>
           </div>
         </article>
 
@@ -226,7 +204,6 @@ export default function GrowthCommandCenter({
           <strong className="vx-kpi-value">{conversionRate}%</strong>
           <div className="vx-kpi-foot">
             <span className="vx-kpi-sub">{summary?.opportunities || 0} oportunidades</span>
-            <span className="vx-trend-up">+3.9 pp</span>
           </div>
         </article>
 
@@ -238,7 +215,6 @@ export default function GrowthCommandCenter({
           <strong className="vx-kpi-value">{displayCampaigns}</strong>
           <div className="vx-kpi-foot">
             <span className="vx-kpi-sub">Multicanal</span>
-            <span className="vx-trend-up">+2 activas</span>
           </div>
         </article>
 
@@ -250,7 +226,6 @@ export default function GrowthCommandCenter({
           <strong className="vx-kpi-value">{displayProspects}</strong>
           <div className="vx-kpi-foot">
             <span className="vx-kpi-sub">{displayClients} clientes activos</span>
-            <span className="vx-trend-up">+27.4%</span>
           </div>
         </article>
       </section>
@@ -268,7 +243,7 @@ export default function GrowthCommandCenter({
           </div>
           <div className="vx-chart-box">
             <ResponsiveContainer width="100%" height={235}>
-              <BarChart data={DEMO_METRICS.monthlyRevenue} margin={{ top: 14, right: 8, left: -12, bottom: 0 }}>
+              <BarChart data={monthlyRevenue} margin={{ top: 14, right: 8, left: -12, bottom: 0 }}>
                 <defs>
                   <linearGradient id="vxBarGrad" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="#a78bfa" stopOpacity={0.95} />
@@ -304,7 +279,7 @@ export default function GrowthCommandCenter({
               <ResponsiveContainer width="100%" height={185}>
                 <PieChart>
                   <Pie
-                    data={DEMO_METRICS.prospectSources}
+                    data={prospectSources}
                     dataKey="value"
                     nameKey="name"
                     innerRadius={52}
@@ -312,7 +287,7 @@ export default function GrowthCommandCenter({
                     paddingAngle={3}
                     stroke="none"
                   >
-                    {DEMO_METRICS.prospectSources.map((entry) => (
+                    {prospectSources.map((entry) => (
                       <Cell key={entry.name} fill={entry.color} />
                     ))}
                   </Pie>
@@ -333,7 +308,7 @@ export default function GrowthCommandCenter({
               </div>
             </div>
             <ul className="vx-donut-legend">
-              {DEMO_METRICS.prospectSources.map((item) => (
+              {prospectSources.map((item) => (
                 <li key={item.name}>
                   <span className="vx-legend-dot" style={{ background: item.color }} />
                   <span className="vx-legend-name">{item.name}</span>
@@ -360,6 +335,7 @@ export default function GrowthCommandCenter({
             </button>
           </div>
           <div className="vx-activity-list">
+            {!activityItems.length && <p className="vx-muted-sm">No hay ejecuciones recientes registradas.</p>}
             {activityItems.map((item) => {
               const Icon = item.icon;
               return (
