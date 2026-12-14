@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { apiRequest } from '../../lib/api.js';
 import { Area, AreaChart, ResponsiveContainer, Tooltip } from 'recharts';
 import {
   Activity,
@@ -72,8 +73,23 @@ const SPARK_DATA = [
 export default function AutomationEngine({ subView = 'flujos' }) {
   const [activeWfCode, setActiveWfCode] = useState('WF-01');
   const [simulatingStep, setSimulatingStep] = useState(-1);
+  const [executions, setExecutions] = useState([]);
+  const [historyStatus, setHistoryStatus] = useState('idle');
+  const [historyError, setHistoryError] = useState('');
 
   const activeWf = WORKFLOWS.find((w) => w.code === activeWfCode) || WORKFLOWS[0];
+
+  useEffect(() => {
+    if (subView !== 'bitacora') return;
+    let cancelled = false;
+    setHistoryStatus('loading');
+    apiRequest('/automations/ejecuciones').then((result) => {
+      if (!cancelled) { setExecutions(result.data); setHistoryStatus('success'); }
+    }).catch((error) => {
+      if (!cancelled) { setHistoryError(error.message); setHistoryStatus('error'); }
+    });
+    return () => { cancelled = true; };
+  }, [subView]);
 
   useEffect(() => {
     if (simulatingStep < 0) return;
@@ -266,25 +282,21 @@ export default function AutomationEngine({ subView = 'flujos' }) {
       {/* BITACORA VIEW */}
       {subView === 'bitacora' && (
         <section className="vx-glass-card vx-panel-card">
-          <h3>Bitácora de ejecuciones (Ejemplo de referencia)</h3>
-          <p className="vx-muted-sm">
-            La ejecución real de webhooks n8n se habilitará en la siguiente etapa. Se muestra la estructura de auditoría definida en el anteproyecto.
-          </p>
+          <h3>Bitácora de ejecuciones</h3>
+          <p className="vx-muted-sm">Registros reales de la empresa. Los flujos aún requieren configuración en n8n.</p>
+          {historyStatus === 'loading' && <p>Cargando ejecuciones…</p>}
+          {historyStatus === 'error' && <p role="alert">{historyError}</p>}
+          {historyStatus === 'success' && executions.length === 0 && <p>Sin ejecuciones registradas.</p>}
           <div className="vx-activity-list">
-            <div className="vx-activity-item">
-              <span className="vx-activity-icon tone-emerald"><CheckCircle2 size={15} /></span>
-              <div className="vx-activity-text">
-                <strong>WF-01 · Captación automática · Diseño verificado</strong>
-                <small>Validación de duplicados por correo/teléfono y token de servicio</small>
+            {executions.map((execution) => (
+              <div className="vx-activity-item" key={execution.id}>
+                <span className="vx-activity-icon tone-violet"><Clock size={15} /></span>
+                <div className="vx-activity-text">
+                  <strong>{execution.flujo_codigo} · {execution.estado}</strong>
+                  <small>{new Date(execution.creado_en).toLocaleString('es-CR')}{execution.prospecto_id ? ` · Prospecto #${execution.prospecto_id}` : ''}</small>
+                </div>
               </div>
-            </div>
-            <div className="vx-activity-item">
-              <span className="vx-activity-icon tone-violet"><Clock size={15} /></span>
-              <div className="vx-activity-text">
-                <strong>WF-02 · Seguimiento comercial · Planificado</strong>
-                <small>Revisión diaria de oportunidades con próximo seguimiento vencido</small>
-              </div>
-            </div>
+            ))}
           </div>
         </section>
       )}

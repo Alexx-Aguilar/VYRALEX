@@ -126,6 +126,16 @@ describe('role authorization', () => {
     expect(response.body.data).toEqual({ campaigns: 2, prospects: 5, clients: 3, opportunities: 4, pipelineValue: '125000' });
   });
 
+  test('reads only automation executions for the authenticated company', async () => {
+    verifyMock.mockReturnValue({ sub: 1, role: 'Gerencia', empresaId: 2, name: 'Gerencia' });
+    queryMock.mockResolvedValue({ rows: [{ id: 7, flujo_codigo: 'WF-01', estado: 'completada' }] });
+    const response = await request(createApp()).get('/api/automations/ejecuciones')
+      .set('Authorization', 'Bearer valid-token');
+    expect(response.status).toBe(200);
+    expect(response.body.data).toHaveLength(1);
+    expect(queryMock.mock.calls[0][1]).toEqual([2]);
+  });
+
   test('filters the agent catalog by role', async () => {
     verifyMock.mockReturnValue({ sub: 1, role: 'Marketing', empresaId: 1, name: 'Marketing Demo' });
     const response = await request(createApp()).get('/api/agentes').set('Authorization', 'Bearer valid-token');

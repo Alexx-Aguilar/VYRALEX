@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import { getPool, query } from '../config/db.js';
+import { authenticate, allowRoles } from '../middlewares/auth.js';
 
 const router = Router();
 const leadSchema = z.object({
@@ -11,6 +12,15 @@ const leadSchema = z.object({
   email: z.string().trim().email().max(160).optional(),
   telefono: z.string().trim().min(7).max(40).optional()
 }).strict().refine((data) => data.email || data.telefono, { message: 'Correo o teléfono requerido' });
+
+router.get('/ejecuciones', authenticate, allowRoles('Administrador', 'Marketing', 'Ventas', 'Gerencia'), async (req, res, next) => {
+  try {
+    const result = await query(`SELECT id, flujo_codigo, estado, prospecto_id, creado_en, actualizado_en
+      FROM automatizacion_ejecuciones WHERE empresa_id = $1
+      ORDER BY creado_en DESC, id DESC LIMIT 50`, [req.user.empresaId]);
+    res.json({ ok: true, data: result.rows });
+  } catch (error) { next(error); }
+});
 
 router.use((req, res, next) => {
   const configured = process.env.N8N_WEBHOOK_SECRET;
