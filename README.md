@@ -79,9 +79,14 @@ Crea una base de datos local llamada `vyralex_dev` y ejecuta, en este orden, des
 -- database/07_auditoria_sistema.sql
 -- database/08_password_reset.sql
 -- database/09_campaign_workflow.sql
+-- database/10_automation_runs.sql
 ```
 
 Los datos del seed son únicamente de demostración. Cambia cualquier credencial antes de usar el sistema con información real.
+
+### Integración n8n (en preparación)
+
+La migración `database/10_automation_runs.sql` crea una bitácora de ejecuciones y evita prospectos duplicados por empresa/correo o empresa/teléfono. Antes de ejecutar el script en otra base, resuelve cualquier duplicado existente. Configura `N8N_COMPANY_ID` con el ID real de la empresa y `N8N_WEBHOOK_SECRET` con un secreto privado largo en `.env`; comparte ese secreto únicamente con las credenciales de n8n. Los endpoints `/api/automations/wf01/prospecto`, `/wf02/pendientes` y `/wf03/resumen` requieren el encabezado `x-vyralex-webhook-secret`. WF-01 recibe un identificador externo único, una campaña activa y los datos del prospecto; la operación es idempotente. WF-02 y WF-03 ofrecen datos reales filtrados por empresa, pero todavía no envían correos ni constituyen workflows activos. Los tres workflows deben importarse, configurarse y probarse en n8n antes de considerarlos completos.
 
 ### Campañas por pasos
 

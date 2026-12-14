@@ -5,7 +5,8 @@ process.env.DATABASE_URL = 'postgresql://test:test@localhost:5432/test';
 process.env.JWT_SECRET = 'test-secret-only';
 
 jest.unstable_mockModule('../src/config/db.js', () => ({
-  query: jest.fn().mockResolvedValue({ rows: [{ '?column?': 1 }] })
+  query: jest.fn().mockResolvedValue({ rows: [{ '?column?': 1 }] }),
+  getPool: jest.fn()
 }));
 
 const { createApp } = await import('../src/app.js');

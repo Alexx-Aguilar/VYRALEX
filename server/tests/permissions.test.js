@@ -9,7 +9,7 @@ const verifyMock = jest.fn();
 const runAgentProviderMock = jest.fn();
 class MockAiProviderConfigurationError extends Error { constructor() { super('Proveedor no configurado'); this.code = 'AI_PROVIDER_NOT_CONFIGURED'; } }
 
-jest.unstable_mockModule('../src/config/db.js', () => ({ query: queryMock }));
+jest.unstable_mockModule('../src/config/db.js', () => ({ query: queryMock, getPool: jest.fn() }));
 jest.unstable_mockModule('jsonwebtoken', () => ({ default: { verify: verifyMock, sign: jest.fn() } }));
 jest.unstable_mockModule('../src/services/aiProvider.js', () => ({
   AiProviderConfigurationError: MockAiProviderConfigurationError,

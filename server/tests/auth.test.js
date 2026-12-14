@@ -10,7 +10,7 @@ const signMock = jest.fn();
 const decodeMock = jest.fn();
 const verifyMock = jest.fn();
 
-jest.unstable_mockModule('../src/config/db.js', () => ({ query: queryMock }));
+jest.unstable_mockModule('../src/config/db.js', () => ({ query: queryMock, getPool: jest.fn() }));
 jest.unstable_mockModule('bcryptjs', () => ({ default: { compare: compareMock } }));
 jest.unstable_mockModule('jsonwebtoken', () => ({ default: { sign: signMock, decode: decodeMock, verify: verifyMock } }));
 
