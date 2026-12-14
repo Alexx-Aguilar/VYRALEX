@@ -77,12 +77,7 @@ export default function DashboardPage() {
       onSelectModule={(mod) => handleSelectModule(mod)}
       onSelectSubView={setActiveSubView}
       pendingApprovals={pendingApprovals}
-      notifications={[
-        {
-          title: 'Tipo de cambio BCCR',
-          detail: 'Consulta disponible en Living Analytics'
-        }
-      ]}
+      notifications={[]}
       onLogout={handleLogout}
     >
       <AnimatePresence mode="wait">

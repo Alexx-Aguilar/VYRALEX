@@ -243,7 +243,7 @@ export default function LayoutShell({
 
           <div className="vx-sidebar-footer">
             <span className="vx-status-dot" />
-            <span>Sistema conectado · CR</span>
+            <span>Espacio VYRALEX · CR</span>
           </div>
         </aside>
 

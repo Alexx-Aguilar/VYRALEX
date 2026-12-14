@@ -23,8 +23,8 @@ const SHOWCASE_HIGHLIGHTS = [
   },
   {
     title: 'Automation Engine',
-    badge: 'Workflows n8n',
-    description: 'Captación automática, seguimiento de vencimientos y reporte semanal.'
+    badge: 'Flujos en preparación',
+    description: 'Diseño de captación, seguimiento y reportes; activación pendiente de configuración n8n.'
   }
 ];
 
@@ -108,8 +108,8 @@ export default function ShowcasePage() {
           </article>
           <article className="vx-glass-card vx-showcase-kpi">
             <span>AUTOMATIZACIONES</span>
-            <strong><Workflow size={20} className="vx-inline-icon" /> 3 Flujos</strong>
-            <small className="vx-trend-up">n8n · WF-01 a WF-03</small>
+            <strong><Workflow size={20} className="vx-inline-icon" /> 3 Flujos previstos</strong>
+            <small className="vx-trend-cyan">n8n · WF-01 a WF-03 · no activos</small>
           </article>
         </div>
       </main>

@@ -241,7 +241,6 @@ export default function IntelligenceUniverse({ role, subView = 'universo', onExe
                     className={`vx-glass-card vx-agent-sculpture-card ${isSelected ? 'is-selected' : ''} ${authorized ? 'is-auth' : 'is-restricted'}`}
                     onMouseEnter={() => setHoveredCode(agent.code)}
                     onMouseLeave={() => setHoveredCode(null)}
-                    onClick={() => setSelected(agent)}
                   >
                     <div className="vx-agent-card-top">
                       <span className="vx-code-chip">{agent.code}</span>
@@ -268,18 +267,14 @@ export default function IntelligenceUniverse({ role, subView = 'universo', onExe
                       <span className="vx-active-dot">
                         <i /> {authorized ? 'Autorizado' : 'Solo lectura'}
                       </span>
-                      {authorized && (
-                        <button
-                          type="button"
-                          className="vx-mini-open-btn"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelected(agent);
-                          }}
-                        >
-                          Ejecutar
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        className="vx-mini-open-btn"
+                        onClick={() => setSelected(agent)}
+                        aria-label={`${authorized ? 'Abrir' : 'Ver'} ${agent.name}`}
+                      >
+                        {authorized ? 'Abrir' : 'Ver'} agente
+                      </button>
                     </div>
                   </article>
                 );

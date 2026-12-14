@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import gsap from 'gsap';
 import { motion } from 'motion/react';
@@ -11,8 +11,7 @@ import {
   Layers,
   ShieldCheck,
   Sparkles,
-  Workflow,
-  X
+  Workflow
 } from 'lucide-react';
 import VyralexLogo, { VyralexEmblem } from '../components/VyralexLogo.jsx';
 import { AGENTS_CATALOG } from '../data/agentsCatalog.js';
@@ -31,9 +30,6 @@ function CoreStaticFallback() {
 export default function LandingPage() {
   const heroRef = useRef(null);
   const navigate = useNavigate();
-  const [demoModalOpen, setDemoModalOpen] = useState(false);
-  const [demoSent, setDemoSent] = useState(false);
-  const [demoForm, setDemoForm] = useState({ name: '', company: '', email: '' });
 
   useEffect(() => {
     if (!heroRef.current) return;
@@ -49,11 +45,6 @@ export default function LandingPage() {
     }, heroRef);
     return () => ctx.revert();
   }, []);
-
-  function submitDemo(e) {
-    e.preventDefault();
-    setDemoSent(true);
-  }
 
   return (
     <div className="vx-landing">
@@ -118,16 +109,12 @@ export default function LandingPage() {
                 </Link>
               </motion.div>
               <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-                <button
-                  type="button"
+                <Link
+                  to="/showcase"
                   className="vx-btn vx-btn-outline vx-btn-lg"
-                  onClick={() => {
-                    setDemoSent(false);
-                    setDemoModalOpen(true);
-                  }}
                 >
-                  Solicitar demostración
-                </button>
+                  Explorar demostración
+                </Link>
               </motion.div>
             </div>
 
@@ -138,7 +125,7 @@ export default function LandingPage() {
                 </span>
                 <div>
                   <strong>CRM y ventas</strong>
-                  <small>Gestión completa de clientes</small>
+                  <small>Prospectos y oportunidades conectados</small>
                 </div>
               </div>
               <div className="vx-pillar-item">
@@ -156,7 +143,7 @@ export default function LandingPage() {
                 </span>
                 <div>
                   <strong>Automatizaciones</strong>
-                  <small>Procesos que trabajan por ti</small>
+                  <small>Flujos n8n en integración</small>
                 </div>
               </div>
             </div>
@@ -177,8 +164,8 @@ export default function LandingPage() {
           <span className="vx-eyebrow-text">ECOSISTEMA INTEGRADO</span>
           <h2>De la campaña a la venta, con precisión</h2>
           <p>
-            Cada módulo conecta marketing, seguimiento comercial y analítica en colones y dólares
-            con tipo de cambio oficial del BCCR.
+            Los módulos conectan marketing, seguimiento comercial y analítica. La consulta del
+            tipo de cambio oficial requiere configurar el acceso al BCCR.
           </p>
         </div>
 
@@ -189,8 +176,8 @@ export default function LandingPage() {
             </div>
             <h3>Growth Command Center</h3>
             <p>
-              Panel ejecutivo diferenciado por rol (Administrador, Marketing, Ventas y Gerencia)
-              con KPIs en tiempo real y analítica viva.
+              Vista ejecutiva para Administrador, Marketing, Ventas y Gerencia con indicadores
+              obtenidos del sistema.
             </p>
           </article>
 
@@ -200,8 +187,8 @@ export default function LandingPage() {
             </div>
             <h3>Sales Dimension (CRM)</h3>
             <p>
-              Pipeline Kanban interactivo de arrastrar y soltar, prospectos sin duplicados,
-              conversión a cliente y registro de ventas CRC/USD.
+              Prospectos, clientes, oportunidades y registro de ventas CRC/USD vinculados
+              al recorrido comercial.
             </p>
           </article>
 
@@ -211,8 +198,8 @@ export default function LandingPage() {
             </div>
             <h3>Creative Studio &amp; Atelier</h3>
             <p>
-              Control completo de campañas multicanal, presupuestos en colones y dólares,
-              y calendario editorial asistido por IA.
+              Campañas con objetivo, canal, contenido, revisión humana y activación interna.
+              La publicación externa aún requiere integraciones.
             </p>
           </article>
 
@@ -222,8 +209,8 @@ export default function LandingPage() {
             </div>
             <h3>Automation Engine</h3>
             <p>
-              Flujos conectados con n8n para captación automática, alertas de seguimiento vencido
-              y reportes semanales con bitácora auditable.
+              Captación, seguimiento y reportes previstos con n8n. La conexión y ejecución
+              de los tres workflows aún están en preparación.
             </p>
           </article>
         </div>
@@ -235,8 +222,8 @@ export default function LandingPage() {
           <span className="vx-eyebrow-text">INTELLIGENCE UNIVERSE</span>
           <h2>Ocho agentes especializados con control humano</h2>
           <p>
-            Cada agente genera borradores auditables que tu equipo aprueba, edita o descarta.
-            Nada se ejecuta sin supervisión humana.
+            Los agentes generan borradores auditables para aprobar, editar o descartar.
+            Ningún borrador se publica automáticamente.
           </p>
         </div>
 
@@ -284,88 +271,6 @@ export default function LandingPage() {
         </div>
       </footer>
 
-      {demoModalOpen && (
-        <div className="vx-modal-backdrop" role="dialog" aria-modal="true" aria-label="Solicitar demostración">
-          <div className="vx-glass-card vx-modal-card">
-            <div className="vx-modal-head">
-              <div>
-                <span className="vx-eyebrow-text">DEMOSTRACIÓN GUIADA</span>
-                <h3>Solicitar demostración VYRALEX</h3>
-              </div>
-              <button
-                type="button"
-                className="vx-icon-btn"
-                onClick={() => setDemoModalOpen(false)}
-                aria-label="Cerrar"
-              >
-                <X size={16} />
-              </button>
-            </div>
-            {demoSent ? (
-              <div className="vx-demo-success">
-                <CheckCircle2 size={32} className="vx-cyan-icon" />
-                <p>
-                  Solicitud registrada para <strong>{demoForm.company || 'tu empresa'}</strong>.
-                  También puedes explorar de inmediato el modo interactivo.
-                </p>
-                <div className="vx-modal-actions">
-                  <Link to="/showcase" className="vx-btn vx-btn-primary">
-                    Abrir Showcase ahora
-                  </Link>
-                  <button
-                    type="button"
-                    className="vx-btn vx-btn-outline"
-                    onClick={() => setDemoModalOpen(false)}
-                  >
-                    Cerrar
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <form className="vx-compact-form" onSubmit={submitDemo}>
-                <label className="vx-field">
-                  <span>Nombre completo</span>
-                  <input
-                    required
-                    type="text"
-                    placeholder="Alex Aguilar"
-                    value={demoForm.name}
-                    onChange={(e) => setDemoForm({ ...demoForm, name: e.target.value })}
-                  />
-                </label>
-                <label className="vx-field">
-                  <span>Empresa</span>
-                  <input
-                    required
-                    type="text"
-                    placeholder="Empresa Costa Rica S.A."
-                    value={demoForm.company}
-                    onChange={(e) => setDemoForm({ ...demoForm, company: e.target.value })}
-                  />
-                </label>
-                <label className="vx-field">
-                  <span>Correo corporativo</span>
-                  <input
-                    required
-                    type="email"
-                    placeholder="nombre@empresa.cr"
-                    value={demoForm.email}
-                    onChange={(e) => setDemoForm({ ...demoForm, email: e.target.value })}
-                  />
-                </label>
-                <div className="vx-modal-actions">
-                  <button type="submit" className="vx-btn vx-btn-primary">
-                    Enviar solicitud
-                  </button>
-                  <Link to="/showcase" className="vx-btn vx-btn-outline">
-                    Ver Showcase
-                  </Link>
-                </div>
-              </form>
-            )}
-          </div>
-        </div>
-      )}
     </div>
   );
 }

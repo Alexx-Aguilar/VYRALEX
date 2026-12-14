@@ -6,6 +6,7 @@ import gsap from 'gsap';
 import StudioLighting from './3d/StudioLighting.jsx';
 import CoreSculpture from './3d/CoreSculpture.jsx';
 import AgentSculptureMesh from './3d/AgentSculptures3D.jsx';
+import WebGLErrorBoundary from './3d/WebGLErrorBoundary.jsx';
 
 function useReducedMotionPreference() {
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -227,14 +228,22 @@ export function AgentCardSculptureView({ agent, selected = false, hovered = fals
  * Single shared WebGL Canvas portal powering all Intelligence Universe 3D views
  */
 export function SharedUniverseCanvas({ eventSource }) {
+  const fallback = (
+    <p className="vx-universe-3d-fallback" role="status">
+      La vista 3D no está disponible en este dispositivo. Puedes seleccionar y usar los agentes desde sus tarjetas.
+    </p>
+  );
   return (
-    <Canvas
-      className="universe-shared-canvas"
-      eventSource={eventSource}
-      dpr={[1, 1.75]}
-      gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}
-    >
-      <View.Port />
-    </Canvas>
+    <WebGLErrorBoundary fallback={fallback}>
+      <Canvas
+        className="universe-shared-canvas"
+        eventSource={eventSource}
+        dpr={[1, 1.75]}
+        gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}
+        fallback={fallback}
+      >
+        <View.Port />
+      </Canvas>
+    </WebGLErrorBoundary>
   );
 }

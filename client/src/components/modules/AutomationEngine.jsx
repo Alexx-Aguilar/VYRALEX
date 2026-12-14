@@ -26,7 +26,7 @@ const WORKFLOWS = [
     nodes: [
       { id: 'n1', title: 'Captura de leads (Web)', sub: 'Formulario / Landing', icon: Globe },
       { id: 'n2', title: 'Validación de campos', sub: 'Email / Teléfono', icon: ShieldCheck },
-      { id: 'n3', title: 'POST /webhooks/n8n/wf01', sub: 'CRM (VYRALEX)', icon: Webhook },
+      { id: 'n3', title: 'Registrar en API', sub: 'WF-01 → CRM VYRALEX', icon: Webhook },
       { id: 'n4', title: 'Notificar responsable', sub: 'Correo / Alerta', icon: Mail },
       { id: 'n5', title: 'Bitácora', sub: 'Registro auditable', icon: Database }
     ]
@@ -61,15 +61,6 @@ const WORKFLOWS = [
   }
 ];
 
-const SPARK_DATA = [
-  { p: 'S1', v: 18 },
-  { p: 'S2', v: 32 },
-  { p: 'S3', v: 29 },
-  { p: 'S4', v: 46 },
-  { p: 'S5', v: 58 },
-  { p: 'S6', v: 74 }
-];
-
 export default function AutomationEngine({ subView = 'flujos' }) {
   const [activeWfCode, setActiveWfCode] = useState('WF-01');
   const [simulatingStep, setSimulatingStep] = useState(-1);
@@ -78,18 +69,34 @@ export default function AutomationEngine({ subView = 'flujos' }) {
   const [historyError, setHistoryError] = useState('');
 
   const activeWf = WORKFLOWS.find((w) => w.code === activeWfCode) || WORKFLOWS[0];
+  const completed = executions.filter((item) => item.estado === 'completada').length;
+  const duplicates = executions.filter((item) => item.estado === 'duplicada').length;
+  const failed = executions.filter((item) => item.estado === 'fallida').length;
+  const activity = Array.from({ length: 7 }, (_, index) => {
+    const day = new Date();
+    day.setHours(0, 0, 0, 0);
+    day.setDate(day.getDate() - (6 - index));
+    const next = new Date(day);
+    next.setDate(day.getDate() + 1);
+    return {
+      p: day.toLocaleDateString('es-CR', { day: 'numeric', month: 'short' }),
+      v: executions.filter((item) => {
+        const created = new Date(item.creado_en);
+        return created >= day && created < next;
+      }).length
+    };
+  });
 
   useEffect(() => {
-    if (subView !== 'bitacora') return;
     let cancelled = false;
     setHistoryStatus('loading');
     apiRequest('/automations/ejecuciones').then((result) => {
-      if (!cancelled) { setExecutions(result.data); setHistoryStatus('success'); }
+      if (!cancelled) { setExecutions(result.data || []); setHistoryStatus('success'); }
     }).catch((error) => {
       if (!cancelled) { setHistoryError(error.message); setHistoryStatus('error'); }
     });
     return () => { cancelled = true; };
-  }, [subView]);
+  }, []);
 
   useEffect(() => {
     if (simulatingStep < 0) return;
@@ -227,7 +234,7 @@ export default function AutomationEngine({ subView = 'flujos' }) {
             <div className="vx-panel-head">
               <div>
                 <h3>Rendimiento</h3>
-                <small>Métricas proyectadas · Demo</small>
+                <small>Ejecuciones registradas · últimas 50</small>
               </div>
               <Workflow size={16} className="vx-cyan-icon" />
             </div>
@@ -239,25 +246,28 @@ export default function AutomationEngine({ subView = 'flujos' }) {
                 <small>WF-01 a WF-03</small>
               </div>
               <div className="vx-summary-tile">
-                <span>Simulaciones</span>
-                <strong>{simulatingStep >= 0 ? 'En curso' : 'Listo'}</strong>
-                <small className="vx-trend-cyan">Interactivo</small>
+                <span>Completadas</span>
+                <strong>{completed}</strong>
+                <small className="vx-trend-cyan">Registros reales</small>
               </div>
               <div className="vx-summary-tile">
-                <span>Nodos totales</span>
-                <strong>15</strong>
-                <small>Con bitácora</small>
+                <span>Duplicadas</span>
+                <strong>{duplicates}</strong>
+                <small>Sin crear otro prospecto</small>
               </div>
               <div className="vx-summary-tile">
-                <span>Integración n8n</span>
-                <strong>Etapa 2</strong>
-                <small>Token servicio</small>
+                <span>Fallidas</span>
+                <strong>{failed}</strong>
+                <small>De las últimas 50 ejecuciones</small>
               </div>
             </div>
 
-            <div className="vx-spark-card">
+            {historyStatus === 'error' && <p role="alert" className="vx-muted-sm">{historyError}</p>}
+            {historyStatus === 'success' && executions.length === 0 ? (
+              <p className="vx-muted-sm">Aún no hay ejecuciones para graficar.</p>
+            ) : <div className="vx-spark-card">
               <ResponsiveContainer width="100%" height={120}>
-                <AreaChart data={SPARK_DATA}>
+                <AreaChart data={activity}>
                   <defs>
                     <linearGradient id="vxAutoGrad" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor="#8b5cf6" stopOpacity={0.65} />
@@ -274,7 +284,7 @@ export default function AutomationEngine({ subView = 'flujos' }) {
                   <Area type="monotone" dataKey="v" stroke="#a78bfa" strokeWidth={2.2} fill="url(#vxAutoGrad)" />
                 </AreaChart>
               </ResponsiveContainer>
-            </div>
+            </div>}
           </aside>
         </div>
       )}
@@ -311,8 +321,8 @@ export default function AutomationEngine({ subView = 'flujos' }) {
           </article>
           <article className="vx-glass-card vx-kpi-card">
             <span className="vx-kpi-label">BCCR Indicadores</span>
-            <strong className="vx-kpi-value">Conectado</strong>
-            <small className="vx-trend-cyan">Indicador 318 (Venta USD)</small>
+            <strong className="vx-kpi-value">Configurable</strong>
+            <small className="vx-trend-cyan">Consulta real si hay credenciales</small>
           </article>
           <article className="vx-glass-card vx-kpi-card">
             <span className="vx-kpi-label">Proveedores IA</span>
@@ -321,8 +331,8 @@ export default function AutomationEngine({ subView = 'flujos' }) {
           </article>
           <article className="vx-glass-card vx-kpi-card">
             <span className="vx-kpi-label">PostgreSQL 3FN</span>
-            <strong className="vx-kpi-value">Activo</strong>
-            <small className="vx-trend-up">Consultas parametrizadas</small>
+            <strong className="vx-kpi-value">Modelo SQL</strong>
+            <small className="vx-trend-up">Estado visible al conectar la API</small>
           </article>
         </section>
       )}
