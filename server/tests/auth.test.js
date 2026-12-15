@@ -39,6 +39,48 @@ describe('authentication endpoint', () => {
     expect(queryMock).not.toHaveBeenCalled();
   });
 
+  test('does not create a reset token without a delivery channel', async () => {
+    const previousWebhook = process.env.PASSWORD_RESET_WEBHOOK_URL;
+    const previousDevMode = process.env.PASSWORD_RESET_DEV_MODE;
+    delete process.env.PASSWORD_RESET_WEBHOOK_URL;
+    delete process.env.PASSWORD_RESET_DEV_MODE;
+    try {
+      const response = await request(createApp()).post('/api/auth/password-reset/request')
+        .send({ email: 'demo@example.com' });
+      expect(response.status).toBe(503);
+      expect(response.body.code).toBe('PASSWORD_RESET_NOT_CONFIGURED');
+      expect(queryMock).not.toHaveBeenCalled();
+    } finally {
+      if (previousWebhook === undefined) delete process.env.PASSWORD_RESET_WEBHOOK_URL;
+      else process.env.PASSWORD_RESET_WEBHOOK_URL = previousWebhook;
+      if (previousDevMode === undefined) delete process.env.PASSWORD_RESET_DEV_MODE;
+      else process.env.PASSWORD_RESET_DEV_MODE = previousDevMode;
+    }
+  });
+
+  test('development recovery creates one token only for an existing active user', async () => {
+    const previousDevMode = process.env.PASSWORD_RESET_DEV_MODE;
+    const previousWebhook = process.env.PASSWORD_RESET_WEBHOOK_URL;
+    process.env.PASSWORD_RESET_DEV_MODE = 'true';
+    delete process.env.PASSWORD_RESET_WEBHOOK_URL;
+    try {
+      queryMock.mockResolvedValueOnce({ rows: [{ id: 4, email: 'demo@example.com' }] })
+        .mockResolvedValueOnce({ rowCount: 1, rows: [] })
+        .mockResolvedValueOnce({ rowCount: 1, rows: [] });
+      const response = await request(createApp()).post('/api/auth/password-reset/request')
+        .send({ email: 'demo@example.com' });
+      expect(response.status).toBe(202);
+      expect(response.body.developmentToken).toHaveLength(64);
+      expect(queryMock).toHaveBeenCalledTimes(3);
+      expect(queryMock.mock.calls[2][1][1]).not.toBe(response.body.developmentToken);
+    } finally {
+      if (previousDevMode === undefined) delete process.env.PASSWORD_RESET_DEV_MODE;
+      else process.env.PASSWORD_RESET_DEV_MODE = previousDevMode;
+      if (previousWebhook === undefined) delete process.env.PASSWORD_RESET_WEBHOOK_URL;
+      else process.env.PASSWORD_RESET_WEBHOOK_URL = previousWebhook;
+    }
+  });
+
   test('returns a JWT for valid credentials', async () => {
     queryMock
       .mockResolvedValueOnce({ rows: [{ id: 1, nombre: 'Demo', email: 'demo@example.com', password_hash: 'hash', empresa_id: 1, rol: 'Administrador' }] })

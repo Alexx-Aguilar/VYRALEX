@@ -13,6 +13,10 @@ function hashToken(token) {
 }
 
 export async function createPasswordReset(email) {
+  const webhook = process.env.PASSWORD_RESET_WEBHOOK_URL;
+  const developmentMode = process.env.PASSWORD_RESET_DEV_MODE === 'true';
+  if (!webhook && !developmentMode) throw new PasswordResetConfigurationError();
+
   const userResult = await query('SELECT id, email FROM usuarios WHERE lower(email) = lower($1) AND activo = true', [email]);
   const user = userResult.rows[0];
   if (!user) return { delivered: false, generic: true };
@@ -22,14 +26,13 @@ export async function createPasswordReset(email) {
   await query('UPDATE tokens_recuperacion_password SET usado_en = now() WHERE usuario_id = $1 AND usado_en IS NULL', [user.id]);
   await query('INSERT INTO tokens_recuperacion_password (usuario_id, token_hash, expira_en) VALUES ($1, $2, now() + interval \'30 minutes\')', [user.id, tokenHash]);
 
-  const webhook = process.env.PASSWORD_RESET_WEBHOOK_URL;
   if (webhook) {
-    const response = await fetch(webhook, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: user.email, token, expiresInMinutes: 30 }) });
+    const response = await fetch(webhook, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: user.email, token, expiresInMinutes: 30 }), signal: AbortSignal.timeout(10000) });
     if (!response.ok) throw new Error(`El proveedor de recuperación respondió con HTTP ${response.status}`);
     return { delivered: true, generic: true };
   }
-  if (process.env.PASSWORD_RESET_DEV_MODE === 'true') return { delivered: false, generic: true, developmentToken: token };
-  throw new PasswordResetConfigurationError();
+  return { delivered: false, generic: true, developmentToken: token };
 }
 
 export async function confirmPasswordReset(token, password) {

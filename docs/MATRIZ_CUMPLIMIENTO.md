@@ -29,14 +29,14 @@
 | Core 3D y Showcase | Verificado visualmente | Canvas WebGL, escultura, anillos y pedestal visibles en landing y Showcase locales; hay fallback accesible |
 | Ocho esculturas 3D | Implementadas en código, pendiente de verificación visual | AG-01..08 tienen geometrías propias y vistas del universo; falta comprobar su render en navegador con sesión autorizada |
 | Automatizaciones n8n | Parcial | Migración 10 aplicada localmente; endpoints protegidos para captación, pendientes y resumen; bitácora real para WF-01. Faltan JSON importables, credenciales, envío real y verificación en n8n |
-| Recuperación de contraseña | Parcial | Código backend/frontend y migración 08; falta proveedor de correo real |
+| Recuperación de contraseña | Parcial | Código backend/frontend y migración 08; sin canal configurado no se crea token. Webhook con límite de 10 s; falta proveedor de correo real y prueba de entrega. |
 | Consentimiento y Ley 8968 | Parcial | Registro de consentimientos y solicitudes; falta revisión legal de textos y proceso final |
 | Eliminación/anonimización de cuenta | Pendiente | Requiere reglas de retención y confirmación de identidad |
 | Skill oficial del profesor | No disponible | No se encontró dentro del repositorio ni en el entorno |
 
 ## Verificación actual
 
-- 7 suites y 63 pruebas aprobadas en el entorno local; las pruebas de rutas usan mocks y no sustituyen recorridos completos con PostgreSQL y n8n.
+- 7 suites y 65 pruebas aprobadas en el entorno local; las pruebas de rutas usan mocks y no sustituyen recorridos completos con PostgreSQL y n8n.
 - Build Vite aprobado. Hay advertencias de tamaño de bundles, sin fallo de compilación.
 - Se comprobó visualmente la landing y Showcase en navegador con WebGL; la verificación responsive autenticada queda pendiente.
 - La landing ahora abre Showcase directamente; no aparenta registrar solicitudes sin backend. Automation Engine dejó de mostrar la gráfica fija de demostración como actividad real. El CRM no muestra oportunidades ni tipo de cambio ficticios.
