@@ -15,6 +15,7 @@
 | Cabeceras de seguridad | Implementado | Middleware propio; Helmet aún no está instalado |
 | Campañas por pasos | Implementado en código, pendiente de prueba manual | Objetivo, canal/formato, contenido, destino, aprobación y activación; migración 09 aplicada en `vyralex_dev` local; falta recorrido real en navegador |
 | Content Atelier | Implementado en código, pendiente de recorrido manual | RF-12/13: CRUD de ideas, borradores y piezas programadas; calendario mensual con datos de PostgreSQL; migración 12 aplicada localmente. Falta prueba autenticada en navegador. |
+| Historial de interacciones | Implementado en código, pendiente de recorrido manual | RF-18: llamadas, correos y reuniones vinculadas a cliente u oportunidad; API CRUD con aislamiento por empresa. Migración 13 aplicada localmente. |
 | Prospectos, clientes y oportunidades | Implementado parcialmente | CRUD y permisos; edición de prospectos y clientes en CRM. Referencias entre empresas bloqueadas. Falta auditoría manual completa |
 | Ventas | Implementado parcialmente | Registro, validación USD/CRC y requisito de oportunidad ganada; la interfaz no usa tasa BCCR ficticia y deshabilita ventas USD sin consulta válida; falta prueba manual integral |
 | Customer Experience | Implementado parcialmente | RF-20/21: consultas, estado y opiniones persistidas, API con permisos y aislamiento por empresa; migración 11 aplicada localmente. Faltan recorrido manual autenticado y funciones adicionales del módulo |
@@ -34,7 +35,7 @@
 
 ## Verificación actual
 
-- 7 suites y 56 pruebas aprobadas en el entorno local; las pruebas de rutas usan mocks y no sustituyen recorridos completos con PostgreSQL y n8n.
+- 7 suites y 59 pruebas aprobadas en el entorno local; las pruebas de rutas usan mocks y no sustituyen recorridos completos con PostgreSQL y n8n.
 - Build Vite aprobado. Hay advertencias de tamaño de bundles, sin fallo de compilación.
 - Se comprobó visualmente la landing y Showcase en navegador con WebGL; la verificación responsive autenticada queda pendiente.
 - La landing ahora abre Showcase directamente; no aparenta registrar solicitudes sin backend. Automation Engine dejó de mostrar la gráfica fija de demostración como actividad real. El CRM no muestra oportunidades ni tipo de cambio ficticios.
@@ -42,6 +43,7 @@
 - Migración 10 aplicada a `vyralex_dev`; falta configurar `N8N_COMPANY_ID` local y validar los tres workflows en n8n.
 - Migración 11 aplicada a `vyralex_dev`; consultas y opiniones requieren recorrido manual autenticado en el navegador.
 - Migración 12 aplicada a `vyralex_dev`; tabla `contenidos` comprobada por lectura. El calendario y el CRUD editorial requieren recorrido manual autenticado.
+- Migración 13 aplicada a `vyralex_dev`; tabla `interacciones` comprobada por lectura. El historial comercial requiere recorrido manual autenticado.
 - La creación, edición, aprobación y activación aún requieren una prueba manual completa en navegador con un usuario autorizado.
 
 ## Regla de entrega

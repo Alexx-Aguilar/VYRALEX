@@ -15,6 +15,7 @@ import privacyRouter from './routes/privacy.js';
 import automationsRouter from './routes/automations.js';
 import customerExperienceRouter from './routes/customerExperience.js';
 import contentRouter from './routes/content.js';
+import interactionsRouter from './routes/interactions.js';
 import { apiRateLimit, loginRateLimit } from './middlewares/rateLimit.js';
 import { securityHeaders } from './middlewares/securityHeaders.js';
 import { notFound, errorHandler } from './middlewares/errorHandler.js';
@@ -43,6 +44,7 @@ export function createApp() {
   app.use('/api/automations', automationsRouter);
   app.use('/api/cx', customerExperienceRouter);
   app.use('/api/contenidos', contentRouter);
+  app.use('/api/interacciones', interactionsRouter);
   app.use(notFound);
   app.use(errorHandler);
   return app;

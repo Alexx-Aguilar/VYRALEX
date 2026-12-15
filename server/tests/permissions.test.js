@@ -205,6 +205,41 @@ describe('role authorization', () => {
     expect(queryMock.mock.calls[1][1]).toEqual(['Idea', null, null, 'programado', '2026-12-20', null, 2, 9]);
   });
 
+  test('sales records a call linked to its own opportunity', async () => {
+    verifyMock.mockReturnValue({ sub: 3, role: 'Ventas', empresaId: 2 });
+    queryMock.mockResolvedValue({ rowCount: 1, rows: [{ id: 11, tipo: 'llamada' }] });
+    const response = await request(createApp()).post('/api/interacciones')
+      .set('Authorization', 'Bearer valid-token')
+      .send({ oportunidadId: 4, tipo: 'llamada', detalle: 'Seguimiento de propuesta' });
+    expect(response.status).toBe(201);
+    expect(queryMock.mock.calls[0][0]).toContain('o.empresa_id = $1');
+    expect(queryMock.mock.calls[0][1]).toEqual([2, 4, null, 3, 'llamada', 'Seguimiento de propuesta']);
+  });
+
+  test('interactions reject missing targets and references outside the company', async () => {
+    verifyMock.mockReturnValue({ sub: 3, role: 'Ventas', empresaId: 2 });
+    const invalid = await request(createApp()).post('/api/interacciones')
+      .set('Authorization', 'Bearer valid-token').send({ tipo: 'correo', detalle: 'Mensaje comercial' });
+    expect(invalid.status).toBe(422);
+    expect(queryMock).not.toHaveBeenCalled();
+    queryMock.mockResolvedValue({ rowCount: 0, rows: [] });
+    const foreign = await request(createApp()).post('/api/interacciones')
+      .set('Authorization', 'Bearer valid-token').send({ clienteId: 99, tipo: 'correo', detalle: 'Mensaje comercial' });
+    expect(foreign.status).toBe(404);
+  });
+
+  test('Gerencia can read interactions but cannot change them', async () => {
+    verifyMock.mockReturnValue({ sub: 4, role: 'Gerencia', empresaId: 2 });
+    queryMock.mockResolvedValue({ rowCount: 1, rows: [{ id: 11, tipo: 'llamada' }] });
+    const list = await request(createApp()).get('/api/interacciones').set('Authorization', 'Bearer valid-token');
+    const update = await request(createApp()).put('/api/interacciones/11').set('Authorization', 'Bearer valid-token')
+      .send({ clienteId: 3, tipo: 'reunion', detalle: 'Presentación comercial' });
+    expect(list.status).toBe(200);
+    expect(queryMock.mock.calls[0][1]).toEqual([2]);
+    expect(update.status).toBe(403);
+    expect(queryMock).toHaveBeenCalledTimes(1);
+  });
+
   test('rejects a prospect campaign outside the company', async () => {
     verifyMock.mockReturnValue({ sub: 2, role: 'Ventas', empresaId: 1, name: 'Ventas Demo' });
     queryMock.mockResolvedValueOnce({ rowCount: 0, rows: [] })

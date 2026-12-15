@@ -84,6 +84,7 @@ Crea una base de datos local llamada `vyralex_dev` y ejecuta, en este orden, des
 -- database/10_automation_runs.sql
 -- database/11_customer_experience.sql
 -- database/12_content_atelier.sql
+-- database/13_sales_interactions.sql
 ```
 
 Los datos del seed son únicamente de demostración. Cambia cualquier credencial antes de usar el sistema con información real.
@@ -91,6 +92,10 @@ Los datos del seed son únicamente de demostración. Cambia cualquier credencial
 ### Content Atelier
 
 La migración `database/12_content_atelier.sql` agrega contenidos editoriales vinculables a una campaña. En la base local `vyralex_dev`, ejecútala con `node --env-file=.env database/apply-local-migration.mjs 12_content_atelier.sql`. En **Creative Studio → Contenidos (Atelier)**, Marketing puede crear, editar y eliminar ideas, borradores y piezas programadas. **Calendario editorial** muestra las piezas por fecha y mes; Administrador y Gerencia tienen acceso de lectura. Programar una pieza no publica contenido fuera de VYRALEX.
+
+### Historial comercial
+
+La migración `database/13_sales_interactions.sql` crea `interacciones` para llamadas, correos y reuniones vinculadas a un cliente o una oportunidad de la misma empresa. En `vyralex_dev`, ejecútala con `node --env-file=.env database/apply-local-migration.mjs 13_sales_interactions.sql`. En **CRM → Actividades**, Ventas y Administrador pueden registrar, editar y eliminar interacciones; Gerencia puede consultarlas. Registrar un correo aquí no lo envía al destinatario.
 
 ### Atención al cliente
 

@@ -15,6 +15,7 @@ import {
   X
 } from 'lucide-react';
 import { apiRequest, formatCRC } from '../../lib/api.js';
+import InteractionHistory from './InteractionHistory.jsx';
 
 const PIPELINE_STAGES = [
   { id: 1, key: 'nuevo', title: 'Prospección', color: '#8b5cf6' },
@@ -687,7 +688,7 @@ export default function SalesDimension({ subView, onChangeSubView, role }) {
 
       {/* ACTIVITIES VIEW */}
       {subView === 'actividades' && (
-        <div className="vx-cards-2col">
+        <div className="vx-atelier"><div className="vx-cards-2col">
           <article className="vx-glass-card vx-panel-card">
             <h3>Seguimientos programados</h3>
             <p className="vx-muted-sm">Oportunidades activas con fecha de próximo contacto.</p>
@@ -715,7 +716,7 @@ export default function SalesDimension({ subView, onChangeSubView, role }) {
               </button>
             </div>
           </article>
-        </div>
+        </div><InteractionHistory role={role} opportunities={opportunities} clients={clients} /></div>
       )}
 
       {/* CUSTOMER EXPERIENCE VIEW */}
