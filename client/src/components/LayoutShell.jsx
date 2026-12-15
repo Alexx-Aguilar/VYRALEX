@@ -189,10 +189,10 @@ export default function LayoutShell({
               {initials}
             </div>
             <div className="vx-user-meta">
-              <span className="vx-user-name">{user?.name || 'Usuario'}</span>
-              <span className="vx-user-role">
+              <span className="vx-user-name">{user?.role === 'Administrador' ? 'Administrador' : (user?.name || 'Usuario')}</span>
+              {user?.role !== 'Administrador' && <span className="vx-user-role">
                 <UserCheck size={11} /> {user?.role || 'Equipo'}
-              </span>
+              </span>}
             </div>
             <button
               type="button"
