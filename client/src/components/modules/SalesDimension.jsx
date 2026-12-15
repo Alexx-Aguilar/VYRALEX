@@ -6,6 +6,7 @@ import {
   LayoutGrid,
   MessageSquareHeart,
   PhoneCall,
+  Pencil,
   Plus,
   Search,
   Table2,
@@ -33,6 +34,8 @@ export default function SalesDimension({ subView, onChangeSubView, role }) {
   const [draggedId, setDraggedId] = useState(null);
   const [statusMsg, setStatusMsg] = useState('');
   const [modalType, setModalType] = useState(null);
+  const [editingRecord, setEditingRecord] = useState(null);
+  const [formError, setFormError] = useState('');
 
   const [oppForm, setOppForm] = useState({ prospectoId: '', clienteId: '', etapaId: 1, montoEstimado: '', proximoSeguimiento: '' });
   const [prospectForm, setProspectForm] = useState({ nombre: '', email: '', telefono: '', estado: 'nuevo' });
@@ -45,6 +48,34 @@ export default function SalesDimension({ subView, onChangeSubView, role }) {
   const [cxLoading, setCxLoading] = useState(false);
   const canViewCX = ['Administrador', 'Ventas', 'Gerencia'].includes(role);
   const canManageCX = ['Administrador', 'Ventas'].includes(role);
+  const canManageCRM = canManageCX;
+
+  function openCreateModal(type) {
+    setEditingRecord(null);
+    setFormError('');
+    if (type === 'prospect') setProspectForm({ nombre: '', email: '', telefono: '', estado: 'nuevo' });
+    if (type === 'client') setClientForm({ nombre: '', email: '', telefono: '' });
+    setModalType(type);
+  }
+
+  function openEditor(type, record) {
+    if (!canManageCRM) return;
+    setStatusMsg('');
+    setFormError('');
+    setEditingRecord({ type, id: record.id });
+    if (type === 'prospect') {
+      setProspectForm({ nombre: record.nombre, email: record.email || '', telefono: record.telefono || '', estado: record.estado });
+    } else {
+      setClientForm({ nombre: record.nombre, email: record.email || '', telefono: record.telefono || '' });
+    }
+    setModalType(type);
+  }
+
+  function closeModal() {
+    setModalType(null);
+    setEditingRecord(null);
+    setFormError('');
+  }
 
   async function loadCX() {
     setCxLoading(true);
@@ -189,13 +220,22 @@ export default function SalesDimension({ subView, onChangeSubView, role }) {
   async function createProspect(e) {
     e.preventDefault();
     try {
-      await apiRequest('/prospectos', { method: 'POST', body: JSON.stringify(prospectForm) });
+      const email = prospectForm.email.trim();
+      const telefono = prospectForm.telefono.trim();
+      if (!email && !telefono) throw new Error('Indica al menos un correo o teléfono.');
+      const editing = editingRecord?.type === 'prospect';
+      await apiRequest(editing ? `/prospectos/${editingRecord.id}` : '/prospectos', {
+        method: editing ? 'PUT' : 'POST',
+        body: JSON.stringify({ nombre: prospectForm.nombre.trim(), estado: prospectForm.estado,
+          email: editing ? (email || null) : (email || undefined),
+          telefono: editing ? (telefono || null) : (telefono || undefined) })
+      });
       setProspectForm({ nombre: '', email: '', telefono: '', estado: 'nuevo' });
-      setModalType(null);
-      setStatusMsg('Prospecto registrado.');
+      closeModal();
+      setStatusMsg(editing ? 'Prospecto actualizado.' : 'Prospecto registrado.');
       await loadAll();
     } catch (error) {
-      setStatusMsg(error.message);
+      setFormError(error.message);
     }
   }
 
@@ -231,13 +271,22 @@ export default function SalesDimension({ subView, onChangeSubView, role }) {
   async function createClient(e) {
     e.preventDefault();
     try {
-      await apiRequest('/clientes', { method: 'POST', body: JSON.stringify(clientForm) });
+      const email = clientForm.email.trim();
+      const telefono = clientForm.telefono.trim();
+      if (!email && !telefono) throw new Error('Indica al menos un correo o teléfono.');
+      const editing = editingRecord?.type === 'client';
+      await apiRequest(editing ? `/clientes/${editingRecord.id}` : '/clientes', {
+        method: editing ? 'PUT' : 'POST',
+        body: JSON.stringify({ nombre: clientForm.nombre.trim(),
+          email: editing ? (email || null) : (email || undefined),
+          telefono: editing ? (telefono || null) : (telefono || undefined) })
+      });
       setClientForm({ nombre: '', email: '', telefono: '' });
-      setModalType(null);
-      setStatusMsg('Cliente registrado.');
+      closeModal();
+      setStatusMsg(editing ? 'Cliente actualizado.' : 'Cliente registrado.');
       await loadAll();
     } catch (error) {
-      setStatusMsg(error.message);
+      setFormError(error.message);
     }
   }
 
@@ -336,11 +385,11 @@ export default function SalesDimension({ subView, onChangeSubView, role }) {
             </div>
           )}
 
-          <button
+          {canManageCRM && <button
             type="button"
             className="vx-btn vx-btn-primary"
             onClick={() =>
-              setModalType(
+              openCreateModal(
                 subView === 'prospectos'
                   ? 'prospect'
                   : subView === 'clientes'
@@ -361,7 +410,7 @@ export default function SalesDimension({ subView, onChangeSubView, role }) {
                     ? 'Registrar venta'
                     : 'Nueva oportunidad'}
             </span>
-          </button>
+          </button>}
         </div>
       </div>
 
@@ -510,7 +559,10 @@ export default function SalesDimension({ subView, onChangeSubView, role }) {
                     <td className="vx-mono">{p.telefono || '—'}</td>
                     <td><span className="vx-pill-soft">{p.estado}</span></td>
                     <td className="vx-row-btns">
-                      <button
+                      {canManageCRM && <><button type="button" className="vx-table-btn-cyan"
+                        onClick={() => openEditor('prospect', p)} aria-label={`Editar prospecto ${p.nombre}`}>
+                        <Pencil size={13} /> Editar
+                      </button><button
                         type="button"
                         className="vx-table-btn-cyan"
                         onClick={() => convertProspectToClient(p)}
@@ -525,7 +577,7 @@ export default function SalesDimension({ subView, onChangeSubView, role }) {
                         aria-label="Eliminar prospecto"
                       >
                         <Trash2 size={13} />
-                      </button>
+                      </button></>}
                     </td>
                   </tr>
                 ))}
@@ -563,15 +615,18 @@ export default function SalesDimension({ subView, onChangeSubView, role }) {
                     <td>{c.email || '—'}</td>
                     <td className="vx-mono">{c.telefono || '—'}</td>
                     <td>{c.prospecto_id ? `#${c.prospecto_id}` : 'Directo'}</td>
-                    <td>
-                      <button
+                    <td className="vx-row-btns">
+                      {canManageCRM && <><button type="button" className="vx-table-btn-cyan"
+                        onClick={() => openEditor('client', c)} aria-label={`Editar cliente ${c.nombre}`}>
+                        <Pencil size={13} /> Editar
+                      </button><button
                         type="button"
                         className="vx-table-btn-danger"
                         onClick={() => deleteRecord('/clientes', c.id)}
                         aria-label="Eliminar cliente"
                       >
                         <Trash2 size={13} />
-                      </button>
+                      </button></>}
                     </td>
                   </tr>
                 ))}
@@ -749,15 +804,16 @@ export default function SalesDimension({ subView, onChangeSubView, role }) {
                 {modalType === 'opportunity'
                   ? 'Nueva oportunidad'
                   : modalType === 'prospect'
-                    ? 'Nuevo prospecto'
+                    ? (editingRecord?.type === 'prospect' ? 'Editar prospecto' : 'Nuevo prospecto')
                     : modalType === 'client'
-                      ? 'Nuevo cliente'
+                      ? (editingRecord?.type === 'client' ? 'Editar cliente' : 'Nuevo cliente')
                       : 'Registrar venta'}
               </h3>
-              <button type="button" className="vx-icon-btn" onClick={() => setModalType(null)}>
+              <button type="button" className="vx-icon-btn" onClick={closeModal} aria-label="Cerrar formulario">
                 <X size={15} />
               </button>
             </div>
+            {formError && <p role="alert" className="vx-status-banner">{formError}</p>}
 
             {modalType === 'opportunity' && (
               <form className="vx-compact-form" onSubmit={createOpportunity}>
@@ -824,6 +880,8 @@ export default function SalesDimension({ subView, onChangeSubView, role }) {
                   <span>Nombre completo</span>
                   <input
                     required
+                    minLength={2}
+                    maxLength={150}
                     value={prospectForm.nombre}
                     onChange={(e) => setProspectForm({ ...prospectForm, nombre: e.target.value })}
                   />
@@ -832,6 +890,7 @@ export default function SalesDimension({ subView, onChangeSubView, role }) {
                   <span>Correo</span>
                   <input
                     type="email"
+                    maxLength={254}
                     value={prospectForm.email}
                     onChange={(e) => setProspectForm({ ...prospectForm, email: e.target.value })}
                   />
@@ -839,11 +898,18 @@ export default function SalesDimension({ subView, onChangeSubView, role }) {
                 <label className="vx-field">
                   <span>Teléfono</span>
                   <input
+                    minLength={7}
+                    maxLength={40}
                     value={prospectForm.telefono}
                     onChange={(e) => setProspectForm({ ...prospectForm, telefono: e.target.value })}
                   />
                 </label>
-                <button type="submit" className="vx-btn vx-btn-primary">Guardar prospecto</button>
+                <label className="vx-field"><span>Estado</span><select value={prospectForm.estado}
+                  onChange={(e) => setProspectForm({ ...prospectForm, estado: e.target.value })}>
+                  <option value="nuevo">Nuevo</option><option value="contactado">Contactado</option>
+                  <option value="descartado">Descartado</option>
+                </select></label>
+                <button type="submit" className="vx-btn vx-btn-primary">{editingRecord?.type === 'prospect' ? 'Guardar cambios' : 'Guardar prospecto'}</button>
               </form>
             )}
 
@@ -853,6 +919,8 @@ export default function SalesDimension({ subView, onChangeSubView, role }) {
                   <span>Nombre o empresa</span>
                   <input
                     required
+                    minLength={2}
+                    maxLength={150}
                     value={clientForm.nombre}
                     onChange={(e) => setClientForm({ ...clientForm, nombre: e.target.value })}
                   />
@@ -861,6 +929,7 @@ export default function SalesDimension({ subView, onChangeSubView, role }) {
                   <span>Correo</span>
                   <input
                     type="email"
+                    maxLength={254}
                     value={clientForm.email}
                     onChange={(e) => setClientForm({ ...clientForm, email: e.target.value })}
                   />
@@ -868,11 +937,13 @@ export default function SalesDimension({ subView, onChangeSubView, role }) {
                 <label className="vx-field">
                   <span>Teléfono</span>
                   <input
+                    minLength={7}
+                    maxLength={40}
                     value={clientForm.telefono}
                     onChange={(e) => setClientForm({ ...clientForm, telefono: e.target.value })}
                   />
                 </label>
-                <button type="submit" className="vx-btn vx-btn-primary">Guardar cliente</button>
+                <button type="submit" className="vx-btn vx-btn-primary">{editingRecord?.type === 'client' ? 'Guardar cambios' : 'Guardar cliente'}</button>
               </form>
             )}
 

@@ -124,6 +124,36 @@ describe('role authorization', () => {
     expect(client.status).toBe(200);
   });
 
+  test('sales can edit a prospect while keeping at least one contact method', async () => {
+    verifyMock.mockReturnValue({ sub: 2, role: 'Ventas', empresaId: 1 });
+    queryMock.mockResolvedValueOnce({ rowCount: 1, rows: [{ email: 'antes@example.test', telefono: '88888888' }] })
+      .mockResolvedValueOnce({ rowCount: 1, rows: [{ id: 4, nombre: 'Ana', email: null, telefono: '88888888' }] });
+    const response = await request(createApp()).put('/api/prospectos/4')
+      .set('Authorization', 'Bearer valid-token')
+      .send({ nombre: 'Ana', email: null, telefono: '88888888', estado: 'contactado' });
+    expect(response.status).toBe(200);
+    expect(queryMock.mock.calls[0][1]).toEqual([1, '4']);
+    expect(queryMock.mock.calls[1][0]).toContain('WHERE empresa_id =');
+    expect(queryMock.mock.calls[1][1]).toContain(null);
+  });
+
+  test('rejects clearing every customer contact method', async () => {
+    verifyMock.mockReturnValue({ sub: 2, role: 'Ventas', empresaId: 1 });
+    queryMock.mockResolvedValue({ rowCount: 1, rows: [{ email: 'antes@example.test', telefono: null }] });
+    const response = await request(createApp()).put('/api/clientes/4')
+      .set('Authorization', 'Bearer valid-token').send({ email: null, telefono: null });
+    expect(response.status).toBe(422);
+    expect(queryMock).toHaveBeenCalledTimes(1);
+  });
+
+  test('read-only roles cannot edit CRM contacts', async () => {
+    verifyMock.mockReturnValue({ sub: 3, role: 'Gerencia', empresaId: 1 });
+    const response = await request(createApp()).put('/api/clientes/4')
+      .set('Authorization', 'Bearer valid-token').send({ nombre: 'Cambio' });
+    expect(response.status).toBe(403);
+    expect(queryMock).not.toHaveBeenCalled();
+  });
+
   test('rejects a prospect campaign outside the company', async () => {
     verifyMock.mockReturnValue({ sub: 2, role: 'Ventas', empresaId: 1, name: 'Ventas Demo' });
     queryMock.mockResolvedValueOnce({ rowCount: 0, rows: [] })

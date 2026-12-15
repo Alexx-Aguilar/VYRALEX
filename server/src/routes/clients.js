@@ -37,12 +37,22 @@ router.post('/', allowRoles('Administrador', 'Ventas'), async (req, res, next) =
 
 router.put('/:id', allowRoles('Administrador', 'Ventas'), async (req, res, next) => {
   try {
-    const parsed = clientFields.partial().safeParse(req.body);
+    const parsed = clientFields.partial().extend({
+      email: z.string().email().nullable().optional(),
+      telefono: z.string().min(7).max(40).nullable().optional()
+    }).safeParse(req.body);
     if (!parsed.success) return res.status(422).json({ ok: false, code: 'VALIDATION_ERROR', message: 'Datos de cliente inválidos' });
     const fields = parsed.data;
     const allowed = { prospectoId: 'prospecto_id', nombre: 'nombre', email: 'email', telefono: 'telefono' };
     const entries = Object.entries(fields);
     if (!entries.length) return res.status(422).json({ ok: false, code: 'EMPTY_UPDATE', message: 'No hay cambios' });
+    if (fields.email !== undefined || fields.telefono !== undefined) {
+      const current = await query('SELECT email, telefono FROM clientes WHERE empresa_id = $1 AND id = $2', [req.user.empresaId, req.params.id]);
+      if (!current.rowCount) return res.status(404).json({ ok: false, code: 'NOT_FOUND', message: 'Cliente no encontrado' });
+      const email = fields.email === undefined ? current.rows[0].email : fields.email;
+      const telefono = fields.telefono === undefined ? current.rows[0].telefono : fields.telefono;
+      if (!email && !telefono) return res.status(422).json({ ok: false, code: 'VALIDATION_ERROR', message: 'Debe proporcionar email o teléfono' });
+    }
     const set = entries.map(([key], index) => `${allowed[key]} = $${index + 1}`).join(', ');
     const values = entries.map(([, value]) => value ?? null);
     values.push(req.user.empresaId, req.params.id);
