@@ -46,6 +46,39 @@ describe('n8n automation endpoints', () => {
     expect(queryMock.mock.calls[0][1]).toEqual([1]);
   });
 
+  test('excludes follow-ups already notified today', async () => {
+    queryMock.mockResolvedValue({ rows: [{ id: 5, responsable_email: 'ventas@example.test' }] });
+    const response = await request(createApp()).get('/api/automations/wf02/pendientes')
+      .set('x-vyralex-webhook-secret', 'local-secret-for-tests');
+    expect(response.status).toBe(200);
+    expect(queryMock.mock.calls[0][0]).toContain("x.estado = 'completada'");
+    expect(queryMock.mock.calls[0][1]).toEqual([1]);
+  });
+
+  test('records a follow-up result only for an opportunity in its company', async () => {
+    queryMock.mockResolvedValueOnce({ rowCount: 0, rows: [] });
+    const missing = await request(createApp()).post('/api/automations/wf02/resultado')
+      .set('x-vyralex-webhook-secret', 'local-secret-for-tests')
+      .send({ oportunidadId: 99, estado: 'completada' });
+    expect(missing.status).toBe(409);
+    expect(queryMock.mock.calls[0][1]).toEqual([1, 99, 'completada']);
+  });
+
+  test('records one weekly report result per company and week', async () => {
+    queryMock.mockResolvedValueOnce({ rowCount: 1, rows: [{ id: 7, estado: 'completada' }] })
+      .mockResolvedValueOnce({ rowCount: 0, rows: [] });
+    const first = await request(createApp()).post('/api/automations/wf03/resultado')
+      .set('x-vyralex-webhook-secret', 'local-secret-for-tests')
+      .send({ estado: 'completada' });
+    const duplicate = await request(createApp()).post('/api/automations/wf03/resultado')
+      .set('x-vyralex-webhook-secret', 'local-secret-for-tests')
+      .send({ estado: 'completada' });
+    expect(first.status).toBe(200);
+    expect(duplicate.status).toBe(409);
+    expect(queryMock.mock.calls[0][0]).toContain("date_trunc('week', CURRENT_DATE)");
+    expect(queryMock.mock.calls[0][1]).toEqual([1, 'completada']);
+  });
+
   test('validates leads before a database transaction', async () => {
     const response = await request(createApp()).post('/api/automations/wf01/prospecto')
       .set('x-vyralex-webhook-secret', 'local-secret-for-tests')

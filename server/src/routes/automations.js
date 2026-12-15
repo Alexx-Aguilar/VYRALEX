@@ -12,6 +12,10 @@ const leadSchema = z.object({
   email: z.string().trim().email().max(160).optional(),
   telefono: z.string().trim().min(7).max(40).optional()
 }).strict().refine((data) => data.email || data.telefono, { message: 'Correo o teléfono requerido' });
+const resultSchema = z.object({
+  estado: z.enum(['completada', 'fallida']),
+  oportunidadId: z.number().int().positive().optional()
+}).strict();
 
 router.get('/ejecuciones', authenticate, allowRoles('Administrador', 'Marketing', 'Ventas', 'Gerencia'), async (req, res, next) => {
   try {
@@ -85,8 +89,29 @@ router.get('/wf02/pendientes', async (req, res, next) => {
       JOIN usuarios u ON u.id = o.responsable_id AND u.empresa_id = o.empresa_id
       WHERE o.empresa_id = $1 AND o.proximo_seguimiento < CURRENT_DATE
       AND e.nombre <> 'Ganado' AND u.activo = true
+      AND NOT EXISTS (SELECT 1 FROM automatizacion_ejecuciones x
+        WHERE x.empresa_id = o.empresa_id AND x.flujo_codigo = 'WF-02'
+          AND x.clave_externa = 'WF-02-' || o.id || '-' || CURRENT_DATE::text
+          AND x.estado = 'completada')
       ORDER BY o.proximo_seguimiento, o.id LIMIT 100`, [req.automationCompanyId]);
     res.json({ ok: true, data: result.rows });
+  } catch (error) { next(error); }
+});
+
+router.post('/wf02/resultado', async (req, res, next) => {
+  const parsed = resultSchema.safeParse(req.body);
+  if (!parsed.success || !parsed.data.oportunidadId) return res.status(422).json({ ok: false, code: 'VALIDATION_ERROR', message: 'Resultado de seguimiento inválido' });
+  try {
+    const result = await query(`INSERT INTO automatizacion_ejecuciones
+      (empresa_id, flujo_codigo, clave_externa, estado)
+      SELECT $1, 'WF-02', 'WF-02-' || o.id || '-' || CURRENT_DATE::text, $3
+      FROM oportunidades o WHERE o.empresa_id = $1 AND o.id = $2
+      ON CONFLICT (empresa_id, flujo_codigo, clave_externa) DO UPDATE
+      SET estado = EXCLUDED.estado, actualizado_en = now()
+      WHERE automatizacion_ejecuciones.estado <> 'completada'
+      RETURNING id, estado`, [req.automationCompanyId, parsed.data.oportunidadId, parsed.data.estado]);
+    if (!result.rowCount) return res.status(409).json({ ok: false, code: 'ALREADY_RECORDED', message: 'Notificación ya registrada o oportunidad inexistente' });
+    res.json({ ok: true, data: result.rows[0] });
   } catch (error) { next(error); }
 });
 
@@ -98,8 +123,36 @@ router.get('/wf03/resumen', async (req, res, next) => {
       (SELECT COUNT(*)::int FROM oportunidades WHERE empresa_id = $1) AS oportunidades,
       (SELECT COUNT(*)::int FROM ventas WHERE empresa_id = $1 AND estado = 'confirmada') AS ventas,
       (SELECT COALESCE(SUM(CASE WHEN moneda = 'CRC' THEN monto ELSE monto_crc END), 0)
-         FROM ventas WHERE empresa_id = $1 AND estado = 'confirmada') AS ingresos_crc`,
+         FROM ventas WHERE empresa_id = $1 AND estado = 'confirmada') AS ingresos_crc,
+      (SELECT COUNT(*)::int FROM ventas WHERE empresa_id = $1 AND estado = 'confirmada'
+         AND fecha_venta >= date_trunc('week', CURRENT_DATE)::date) AS ventas_semana,
+      (SELECT COALESCE(SUM(CASE WHEN moneda = 'CRC' THEN monto ELSE monto_crc END), 0)
+         FROM ventas WHERE empresa_id = $1 AND estado = 'confirmada'
+         AND fecha_venta >= date_trunc('week', CURRENT_DATE)::date) AS ingresos_semana_crc,
+      (SELECT COALESCE(array_agg(u.email ORDER BY u.id), ARRAY[]::varchar[])
+         FROM usuarios u JOIN roles r ON r.id = u.rol_id
+         WHERE u.empresa_id = $1 AND u.activo = true AND r.nombre = 'Gerencia') AS destinatarios,
+      EXISTS (SELECT 1 FROM automatizacion_ejecuciones x WHERE x.empresa_id = $1
+         AND x.flujo_codigo = 'WF-03'
+         AND x.clave_externa = 'WF-03-' || date_trunc('week', CURRENT_DATE)::date::text
+         AND x.estado = 'completada') AS ya_enviado`,
       [req.automationCompanyId]);
+    res.json({ ok: true, data: result.rows[0] });
+  } catch (error) { next(error); }
+});
+
+router.post('/wf03/resultado', async (req, res, next) => {
+  const parsed = resultSchema.safeParse(req.body);
+  if (!parsed.success || parsed.data.oportunidadId) return res.status(422).json({ ok: false, code: 'VALIDATION_ERROR', message: 'Resultado de reporte inválido' });
+  try {
+    const result = await query(`INSERT INTO automatizacion_ejecuciones
+      (empresa_id, flujo_codigo, clave_externa, estado)
+      VALUES ($1, 'WF-03', 'WF-03-' || date_trunc('week', CURRENT_DATE)::date::text, $2)
+      ON CONFLICT (empresa_id, flujo_codigo, clave_externa) DO UPDATE
+      SET estado = EXCLUDED.estado, actualizado_en = now()
+      WHERE automatizacion_ejecuciones.estado <> 'completada'
+      RETURNING id, estado`, [req.automationCompanyId, parsed.data.estado]);
+    if (!result.rowCount) return res.status(409).json({ ok: false, code: 'ALREADY_RECORDED', message: 'Reporte semanal ya registrado' });
     res.json({ ok: true, data: result.rows[0] });
   } catch (error) { next(error); }
 });
