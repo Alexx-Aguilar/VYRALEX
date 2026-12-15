@@ -21,7 +21,7 @@
 | Ventas | Implementado parcialmente | Registro, validación USD/CRC y requisito de oportunidad ganada; la interfaz no usa tasa BCCR ficticia y deshabilita ventas USD sin consulta válida; falta prueba manual integral |
 | Customer Experience | Implementado parcialmente | RF-20/21: consultas, estado y opiniones persistidas, API con permisos y aislamiento por empresa; migración 11 aplicada localmente. Faltan recorrido manual autenticado y funciones adicionales del módulo |
 | BCCR | Implementado parcialmente | Servicio real, timeout y pruebas; requiere credenciales oficiales |
-| Ocho agentes IA | Implementado parcialmente | Ejecución, proveedores, historial y aprobación humana |
+| Ocho agentes IA | Implementado parcialmente | Ejecución, proveedores, historial y aprobación humana. Lectura y revisión de ejecuciones filtradas por empresa y usuario/rol; falta prueba integral de los ocho agentes con proveedor real. |
 | Proveedores IA cloud | Pendiente de validación real | Requiere claves Gemini, Groq y OpenRouter |
 | Ollama | Verificado localmente | Modelo `llama3.2` probado |
 | Three.js/R3F | Implementado | Core 3D y universo de agentes |
@@ -36,7 +36,7 @@
 
 ## Verificación actual
 
-- 8 suites y 78 pruebas aprobadas en el entorno local; incluyen la estructura de los JSON n8n, pero las pruebas de rutas usan mocks y no sustituyen recorridos completos con PostgreSQL y n8n.
+- 8 suites y 80 pruebas aprobadas en el entorno local; incluyen aislamiento por empresa en las rutas de agentes y estructura de los JSON n8n. Las pruebas de rutas usan mocks y no sustituyen recorridos completos con PostgreSQL y n8n.
 - Helmet y CORS comprobados en la API local: la base responde y un origen no permitido no recibe permiso CORS. `npm audit --omit=dev` reporta 0 vulnerabilidades; el árbol completo mantiene 20 alertas moderadas en dependencias de desarrollo.
 - Build Vite aprobado. Hay advertencias de tamaño de bundles, sin fallo de compilación.
 - Se comprobó visualmente la landing y Showcase en navegador con WebGL; la verificación responsive autenticada queda pendiente.

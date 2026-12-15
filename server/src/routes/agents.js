@@ -31,7 +31,12 @@ router.get('/', (req, res) => {
 
 router.get('/ejecuciones', async (req, res, next) => {
   try {
-    const result = await query('SELECT id, agente_codigo, usuario_id, entrada_resumida, salida_json, estado, duracion_ms, tokens, error_mensaje, creado_en, revisado_en FROM ejecuciones_agentes_ia WHERE usuario_id = $1 OR $2 = ANY(ARRAY[\'Administrador\', \'Gerencia\']) ORDER BY creado_en DESC', [req.user.sub, req.user.role]);
+    const result = await query(`SELECT e.id, e.agente_codigo, e.usuario_id, e.entrada_resumida,
+      e.salida_json, e.estado, e.duracion_ms, e.tokens, e.error_mensaje, e.creado_en, e.revisado_en
+      FROM ejecuciones_agentes_ia e JOIN usuarios u ON u.id = e.usuario_id
+      WHERE u.empresa_id = $1 AND (e.usuario_id = $2 OR $3 IN ('Administrador', 'Gerencia'))
+      ORDER BY e.creado_en DESC, e.id DESC LIMIT 100`,
+    [req.user.empresaId, req.user.sub, req.user.role]);
     res.json({ ok: true, data: result.rows });
   } catch (error) { next(error); }
 });
@@ -55,9 +60,16 @@ router.post('/:code/ejecutar', async (req, res, next) => {
 
 router.patch('/ejecuciones/:id', async (req, res, next) => {
   try {
+    const id = z.coerce.number().int().positive().safeParse(req.params.id);
     const parsed = reviewSchema.safeParse(req.body);
-    if (!parsed.success) return res.status(422).json({ ok: false, code: 'VALIDATION_ERROR', message: 'Estado o salida de revisión inválidos' });
-    const result = await query('UPDATE ejecuciones_agentes_ia SET estado = $1, salida_json = COALESCE($2::jsonb, salida_json), revisado_en = now() WHERE id = $3 AND (usuario_id = $4 OR $5 = \'Administrador\') RETURNING id, agente_codigo, estado, salida_json, revisado_en', [parsed.data.estado, parsed.data.salidaJson ? JSON.stringify(parsed.data.salidaJson) : null, req.params.id, req.user.sub, req.user.role]);
+    if (!id.success || !parsed.success) return res.status(422).json({ ok: false, code: 'VALIDATION_ERROR', message: 'Estado o ID de revisión inválidos' });
+    const result = await query(`UPDATE ejecuciones_agentes_ia AS e
+      SET estado = $1, salida_json = COALESCE($2::jsonb, e.salida_json), revisado_en = now()
+      FROM usuarios AS u WHERE u.id = e.usuario_id AND u.empresa_id = $6
+        AND e.id = $3 AND (e.usuario_id = $4 OR $5 = 'Administrador')
+      RETURNING e.id, e.agente_codigo, e.estado, e.salida_json, e.revisado_en`,
+    [parsed.data.estado, parsed.data.salidaJson ? JSON.stringify(parsed.data.salidaJson) : null,
+      id.data, req.user.sub, req.user.role, req.user.empresaId]);
     if (!result.rowCount) return res.status(404).json({ ok: false, code: 'NOT_FOUND', message: 'Ejecución no encontrada o sin permiso' });
     res.json({ ok: true, data: result.rows[0] });
   } catch (error) { next(error); }

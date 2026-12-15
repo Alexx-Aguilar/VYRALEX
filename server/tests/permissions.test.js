@@ -379,12 +379,34 @@ describe('role authorization', () => {
     expect(response.body.code).toBe('FORBIDDEN');
   });
 
+  test('limits administrator agent history to its own company', async () => {
+    verifyMock.mockReturnValue({ sub: 1, role: 'Administrador', empresaId: 2 });
+    queryMock.mockResolvedValue({ rows: [{ id: 8, agente_codigo: 'AG-08', estado: 'borrador' }] });
+    const response = await request(createApp()).get('/api/agentes/ejecuciones')
+      .set('Authorization', 'Bearer valid-token');
+    expect(response.status).toBe(200);
+    expect(queryMock.mock.calls[0][0]).toContain('JOIN usuarios u ON u.id = e.usuario_id');
+    expect(queryMock.mock.calls[0][0]).toContain('u.empresa_id = $1');
+    expect(queryMock.mock.calls[0][1]).toEqual([2, 1, 'Administrador']);
+  });
+
   test('allows an administrator to review an agent execution', async () => {
     verifyMock.mockReturnValue({ sub: 1, role: 'Administrador', empresaId: 1, name: 'Admin Demo' });
     queryMock.mockResolvedValue({ rowCount: 1, rows: [{ id: 8, agente_codigo: 'AG-08', estado: 'aprobada' }] });
     const response = await request(createApp()).patch('/api/agentes/ejecuciones/8').set('Authorization', 'Bearer valid-token').send({ estado: 'aprobada' });
     expect(response.status).toBe(200);
     expect(response.body.data.estado).toBe('aprobada');
+    expect(queryMock.mock.calls[0][0]).toContain('u.empresa_id = $6');
+    expect(queryMock.mock.calls[0][1]).toEqual(['aprobada', null, 8, 1, 'Administrador', 1]);
+  });
+
+  test('cannot review another company agent execution', async () => {
+    verifyMock.mockReturnValue({ sub: 1, role: 'Administrador', empresaId: 2 });
+    queryMock.mockResolvedValue({ rowCount: 0, rows: [] });
+    const response = await request(createApp()).patch('/api/agentes/ejecuciones/8')
+      .set('Authorization', 'Bearer valid-token').send({ estado: 'aprobada' });
+    expect(response.status).toBe(404);
+    expect(queryMock.mock.calls[0][1]).toEqual(['aprobada', null, 8, 1, 'Administrador', 2]);
   });
 
   test('executes an authorized agent and persists a human-review draft', async () => {
@@ -408,7 +430,7 @@ describe('role authorization', () => {
 
     expect(response.status).toBe(200);
     expect(response.body.data.estado).toBe('aprobada');
-    expect(queryMock).toHaveBeenCalledWith(expect.stringContaining('WHERE id = $3'), expect.arrayContaining(['aprobada', null, '16', 2, 'Ventas']));
+    expect(queryMock.mock.calls[0][1]).toEqual(['aprobada', null, 16, 2, 'Ventas', 1]);
   });
 
   test('rejects an invalid human review payload', async () => {
