@@ -115,7 +115,6 @@ export default function LayoutShell({
             size={32}
             onClick={() => {
               onSelectModule('inicio');
-              onSelectSubView('resumen');
             }}
           />
         </div>

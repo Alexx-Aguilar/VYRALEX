@@ -21,24 +21,22 @@ const WORKFLOWS = [
     code: 'WF-01',
     title: 'Captación automática de prospectos',
     trigger: 'Formulario web',
-    status: 'Planificado',
+    status: 'Importable · sin verificar',
     objective: 'Captar interesados sin digitación manual evitando duplicados.',
     nodes: [
-      { id: 'n1', title: 'Captura de leads (Web)', sub: 'Formulario / Landing', icon: Globe },
+      { id: 'n1', title: 'Webhook protegido', sub: 'Formulario externo pendiente', icon: Globe },
       { id: 'n2', title: 'Validación de campos', sub: 'Email / Teléfono', icon: ShieldCheck },
-      { id: 'n3', title: 'Registrar en API', sub: 'WF-01 → CRM VYRALEX', icon: Webhook },
-      { id: 'n4', title: 'Notificar responsable', sub: 'Correo / Alerta', icon: Mail },
-      { id: 'n5', title: 'Bitácora', sub: 'Registro auditable', icon: Database }
+      { id: 'n3', title: 'Registrar en API', sub: 'CRM y bitácora VYRALEX', icon: Webhook }
     ]
   },
   {
     code: 'WF-02',
     title: 'Seguimiento comercial automatizado',
     trigger: 'Cron diario',
-    status: 'Planificado',
+    status: 'Importable · sin verificar',
     objective: 'Evitar que una oportunidad quede sin seguimiento oportuno.',
     nodes: [
-      { id: 'n1', title: 'Cron diario', sub: 'Disparador 07:30', icon: Clock },
+      { id: 'n1', title: 'Cron diario', sub: 'Disparador 08:00', icon: Clock },
       { id: 'n2', title: 'Consultar pendientes', sub: 'Oportunidades activas', icon: Database },
       { id: 'n3', title: 'Identificar vencidas', sub: 'proximo_seguimiento < hoy', icon: Activity },
       { id: 'n4', title: 'Recordatorio comercial', sub: 'Notificar responsable', icon: Bell },
@@ -49,12 +47,12 @@ const WORKFLOWS = [
     code: 'WF-03',
     title: 'Reporte comercial semanal',
     trigger: 'Cron semanal',
-    status: 'Planificado',
+    status: 'Importable · sin verificar',
     objective: 'Entregar a gerencia un resumen ejecutivo de actividad.',
     nodes: [
-      { id: 'n1', title: 'Cron semanal', sub: 'Lunes 08:00', icon: Clock },
+      { id: 'n1', title: 'Cron semanal', sub: 'Domingo 18:00', icon: Clock },
       { id: 'n2', title: 'Consultar indicadores', sub: 'KPIs de BD', icon: Database },
-      { id: 'n3', title: 'Generar resumen', sub: 'Asistido (revisión)', icon: FileCode2 },
+      { id: 'n3', title: 'Preparar resumen', sub: 'Datos de la semana', icon: FileCode2 },
       { id: 'n4', title: 'Enviar por correo', sub: 'Gerencia', icon: Mail },
       { id: 'n5', title: 'Registrar ejecución', sub: 'Bitácora', icon: CheckCircle2 }
     ]
@@ -114,14 +112,14 @@ export default function AutomationEngine({ subView = 'flujos' }) {
         <div>
           <div className="vx-title-row">
             <h1>Automation Engine</h1>
-            <span className="vx-demo-pill">Diseño funcional · Planificado</span>
+            <span className="vx-demo-pill">Flujos importables · validación pendiente</span>
           </div>
           <p className="vx-page-sub">
             Automatiza tareas, conecta herramientas con n8n y escala tu operación comercial
           </p>
         </div>
 
-        <div className="vx-header-controls">
+        {subView === 'flujos' && <div className="vx-header-controls">
           <div className="vx-wf-tabs">
             {WORKFLOWS.map((wf) => (
               <button
@@ -142,13 +140,13 @@ export default function AutomationEngine({ subView = 'flujos' }) {
             className="vx-btn vx-btn-outline"
             onClick={() => setSimulatingStep(0)}
           >
-            <Play size={14} /> Simular recorrido
+            <Play size={14} /> Previsualizar diagrama
           </button>
-        </div>
+        </div>}
       </div>
 
       {/* Main Split matching bottom-right reference */}
-      {(subView === 'flujos' || subView === 'plantillas' || !['bitacora', 'integraciones'].includes(subView)) && (
+      {subView === 'flujos' && (
         <div className="vx-auto-split">
           <div className="vx-auto-main">
             {/* Interactive Node-Flow Canvas */}
@@ -197,7 +195,7 @@ export default function AutomationEngine({ subView = 'flujos' }) {
             <section className="vx-glass-card vx-table-card">
               <div className="vx-panel-head">
                 <h3>Catálogo de flujos definidos en el anteproyecto</h3>
-                <small>Exportación n8n prevista en /n8n/wf01..03.json</small>
+                <small>JSON disponibles en el repositorio; activación y correo por verificar en n8n</small>
               </div>
               <div className="vx-table-scroll">
                 <table className="vx-table">
@@ -289,6 +287,58 @@ export default function AutomationEngine({ subView = 'flujos' }) {
         </div>
       )}
 
+      {subView === 'plantillas' && (
+        <section className="vx-glass-card vx-panel-card">
+          <div className="vx-panel-head">
+            <div>
+              <h3>Plantillas de los tres flujos</h3>
+              <small>Los JSON están en la carpeta n8n del repositorio, sin credenciales incluidas.</small>
+            </div>
+          </div>
+          <div className="vx-cards-2col">
+            {WORKFLOWS.map((wf) => (
+              <article key={wf.code} className="vx-glass-card vx-panel-card">
+                <span className="vx-code-chip">{wf.code} · {wf.trigger}</span>
+                <h3>{wf.title}</h3>
+                <p className="vx-muted-sm">{wf.objective}</p>
+                <p className="vx-muted-xs">{wf.code === 'WF-01'
+                  ? 'Requiere formulario externo, credencial de entrada y prueba de captación.'
+                  : 'Requiere credenciales de API y SMTP, destinatarios reales y prueba de entrega.'}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {subView === 'analiticas-wf' && (
+        <section className="vx-glass-card vx-panel-card">
+          <div className="vx-panel-head">
+            <div>
+              <h3>Analíticas de automatización</h3>
+              <small>Últimas 50 ejecuciones registradas en PostgreSQL</small>
+            </div>
+          </div>
+          {historyStatus === 'loading' && <p>Cargando ejecuciones…</p>}
+          {historyStatus === 'error' && <p role="alert">{historyError}</p>}
+          {historyStatus === 'success' && <>
+            <div className="vx-auto-metrics-grid">
+              <div className="vx-summary-tile"><span>Completadas</span><strong>{completed}</strong></div>
+              <div className="vx-summary-tile"><span>Duplicadas</span><strong>{duplicates}</strong></div>
+              <div className="vx-summary-tile"><span>Fallidas</span><strong>{failed}</strong></div>
+            </div>
+            {executions.length === 0 ? <p className="vx-muted-sm">Aún no hay ejecuciones para analizar.</p> :
+              <div className="vx-chart-box">
+                <ResponsiveContainer width="100%" height={220}>
+                  <AreaChart data={activity}>
+                    <Tooltip />
+                    <Area type="monotone" dataKey="v" name="Ejecuciones" stroke="#a78bfa" fill="rgba(139,92,246,0.18)" />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>}
+          </>}
+        </section>
+      )}
+
       {/* BITACORA VIEW */}
       {subView === 'bitacora' && (
         <section className="vx-glass-card vx-panel-card">
@@ -316,8 +366,8 @@ export default function AutomationEngine({ subView = 'flujos' }) {
         <section className="vx-kpi-grid">
           <article className="vx-glass-card vx-kpi-card">
             <span className="vx-kpi-label">n8n Webhooks</span>
-            <strong className="vx-kpi-value">Planificado</strong>
-            <small className="vx-kpi-sub">Token de servicio en backend</small>
+            <strong className="vx-kpi-value">API conectable</strong>
+            <small className="vx-kpi-sub">La activación de n8n y el correo deben verificarse por separado.</small>
           </article>
           <article className="vx-glass-card vx-kpi-card">
             <span className="vx-kpi-label">BCCR Indicadores</span>

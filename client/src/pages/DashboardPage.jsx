@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { apiRequest } from '../lib/api.js';
 import LayoutShell, { MODULE_SIDEBAR_CONFIG } from '../components/LayoutShell.jsx';
@@ -12,13 +12,27 @@ import LivingAnalytics from '../components/modules/LivingAnalytics.jsx';
 import ControlGovernance from '../components/modules/ControlGovernance.jsx';
 import { VyralexEmblem } from '../components/VyralexLogo.jsx';
 
+const HOME_DESTINATIONS = {
+  ingresos: ['crm', 'ventas'],
+  'campanas-resumen': ['creativo', 'campanas'],
+  'prospectos-resumen': ['crm', 'prospectos'],
+  'agentes-resumen': ['ia', 'universo'],
+  'automatizaciones-resumen': ['automatizaciones', 'flujos'],
+  'reportes-resumen': ['reportes', 'comerciales']
+};
+
 export default function DashboardPage() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const token = localStorage.getItem('vyralex_token');
   const [user, setUser] = useState(null);
   const [summary, setSummary] = useState(null);
-  const [activeModule, setActiveModule] = useState('inicio');
-  const [activeSubView, setActiveSubView] = useState('resumen');
+  const requestedModule = searchParams.get('modulo');
+  const activeModule = Object.hasOwn(MODULE_SIDEBAR_CONFIG, requestedModule) ? requestedModule : 'inicio';
+  const requestedView = searchParams.get('vista');
+  const activeSubView = MODULE_SIDEBAR_CONFIG[activeModule].items.some((item) => item.key === requestedView)
+    ? requestedView
+    : MODULE_SIDEBAR_CONFIG[activeModule].items[0].key;
   const [pendingApprovals, setPendingApprovals] = useState(0);
   const [notifications, setNotifications] = useState([]);
   const [notificationError, setNotificationError] = useState('');
@@ -62,9 +76,19 @@ export default function DashboardPage() {
   }, [token, activeModule, activeSubView]);
 
   function handleSelectModule(modKey, explicitSubView) {
-    setActiveModule(modKey);
-    const defaultSub = MODULE_SIDEBAR_CONFIG[modKey]?.items[0]?.key || 'resumen';
-    setActiveSubView(explicitSubView || defaultSub);
+    const safeModule = Object.hasOwn(MODULE_SIDEBAR_CONFIG, modKey) ? modKey : 'inicio';
+    const items = MODULE_SIDEBAR_CONFIG[safeModule].items;
+    const view = items.some((item) => item.key === explicitSubView) ? explicitSubView : items[0].key;
+    setSearchParams({ modulo: safeModule, vista: view });
+  }
+
+  function handleSelectSubView(subView) {
+    const destination = activeModule === 'inicio' && HOME_DESTINATIONS[subView];
+    if (destination) {
+      handleSelectModule(...destination);
+    } else {
+      handleSelectModule(activeModule, subView);
+    }
   }
 
   async function handleLogout() {
@@ -93,7 +117,7 @@ export default function DashboardPage() {
       activeModule={activeModule}
       activeSubView={activeSubView}
       onSelectModule={(mod) => handleSelectModule(mod)}
-      onSelectSubView={setActiveSubView}
+      onSelectSubView={handleSelectSubView}
       pendingApprovals={pendingApprovals}
       notifications={notifications}
       notificationError={notificationError}
@@ -111,7 +135,6 @@ export default function DashboardPage() {
             <GrowthCommandCenter
               user={user}
               summary={summary}
-              subView={activeSubView}
               onNavigateModule={handleSelectModule}
             />
           )}
@@ -119,7 +142,7 @@ export default function DashboardPage() {
             <SalesDimension
               role={user.role}
               subView={activeSubView}
-              onChangeSubView={setActiveSubView}
+              onChangeSubView={handleSelectSubView}
             />
           )}
           {activeModule === 'ia' && (

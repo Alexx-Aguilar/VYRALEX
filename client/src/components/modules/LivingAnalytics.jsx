@@ -30,12 +30,33 @@ export default function LivingAnalytics({ subView = 'comerciales' }) {
   );
   const [sales, setSales] = useState([]);
   const [salesError, setSalesError] = useState('');
+  const [campaigns, setCampaigns] = useState([]);
+  const [campaignsError, setCampaignsError] = useState('');
+  const [funnel, setFunnel] = useState(null);
+  const [funnelError, setFunnelError] = useState('');
 
   useEffect(() => {
     apiRequest('/ventas').then((r) => setSales(r.data || [])).catch((error) => setSalesError(error.message));
+    apiRequest('/campanas').then((r) => setCampaigns(r.data || [])).catch((error) => setCampaignsError(error.message));
+    Promise.all([apiRequest('/prospectos'), apiRequest('/clientes')])
+      .then(([prospects, clients]) => {
+        const prospectRows = prospects.data || [];
+        const clientRows = clients.data || [];
+        const prospectIds = new Set(prospectRows.map((prospect) => Number(prospect.id)));
+        const convertedIds = new Set(clientRows.map((client) => Number(client.prospecto_id))
+          .filter((id) => prospectIds.has(id)));
+        setFunnel({ prospects: prospectRows.length, clients: clientRows.length,
+          converted: convertedIds.size });
+      })
+      .catch((error) => setFunnelError(error.message));
   }, []);
 
   const revenueByMonth = monthlySales(sales);
+  const channels = Object.entries(campaigns.reduce((counts, campaign) => {
+    const name = campaign.canal || (campaign.canal_id ? `Canal #${campaign.canal_id}` : 'Sin canal');
+    counts[name] = (counts[name] || 0) + 1;
+    return counts;
+  }, {})).sort((a, b) => b[1] - a[1]);
 
   async function consultBccr(event) {
     event.preventDefault();
@@ -78,14 +99,13 @@ export default function LivingAnalytics({ subView = 'comerciales' }) {
           </p>
         </div>
         <div className="vx-header-controls">
-          <button type="button" className="vx-btn vx-btn-outline" onClick={exportCsv} disabled={!revenueByMonth.length}>
+          {subView === 'comerciales' && <button type="button" className="vx-btn vx-btn-outline" onClick={exportCsv} disabled={!revenueByMonth.length}>
             <Download size={14} /> Exportar CSV
-          </button>
+          </button>}
         </div>
       </div>
 
-      {/* BCCR Panel (available in 'bccr' or below charts) */}
-      {(subView === 'bccr' || subView === 'comerciales') && (
+      {subView === 'bccr' && (
         <section className="vx-glass-card vx-panel-card">
           <div className="vx-panel-head">
             <div>
@@ -118,7 +138,7 @@ export default function LivingAnalytics({ subView = 'comerciales' }) {
         </section>
       )}
 
-      {subView !== 'bccr' && (
+      {subView === 'comerciales' && (
         <div className="vx-cards-2col">
           <article className="vx-glass-card vx-panel-card">
             <div className="vx-panel-head">
@@ -161,15 +181,41 @@ export default function LivingAnalytics({ subView = 'comerciales' }) {
           </article>
 
           <article className="vx-glass-card vx-panel-card">
-            <div className="vx-panel-head">
-              <div>
-                <h3>Rendimiento por canal</h3>
-                <small>Distribución comercial por canal</small>
-              </div>
-            </div>
-            <p className="vx-muted-sm">La atribución por canal aún no está disponible en la API. No se muestran cifras de demostración.</p>
+            <h3>Ventas registradas</h3>
+            <strong className="vx-kpi-value">{sales.filter((sale) => sale.estado === 'confirmada').length}</strong>
+            <p className="vx-muted-sm">Ventas confirmadas usadas en el gráfico mensual. Los presupuestos de campañas no se suman como ingresos.</p>
           </article>
         </div>
+      )}
+
+      {subView === 'canales' && (
+        <section className="vx-glass-card vx-panel-card">
+          <h3>Campañas por canal</h3>
+          <p className="vx-muted-sm">Distribución de campañas registradas. No representa alcance, clics ni ROI.</p>
+          {campaignsError && <p role="alert">{campaignsError}</p>}
+          {!campaignsError && channels.length === 0 && <p className="vx-muted-sm">No hay campañas con canales para analizar.</p>}
+          <div className="vx-activity-list">
+            {channels.map(([name, count]) => <div className="vx-activity-item" key={name}>
+              <div className="vx-activity-text"><strong>{name}</strong><small>{count} campaña(s)</small></div>
+            </div>)}
+          </div>
+          <p className="vx-muted-xs">La atribución de ventas por canal aún no está disponible en la API.</p>
+        </section>
+      )}
+
+      {subView === 'conversion' && (
+        <section className="vx-glass-card vx-panel-card">
+          <h3>Conversión de prospectos registrados</h3>
+          {funnelError && <p role="alert">{funnelError}</p>}
+          {!funnel && !funnelError && <p>Cargando datos comerciales…</p>}
+          {funnel && <div className="vx-kpi-grid">
+            <article className="vx-glass-card vx-kpi-card"><span className="vx-kpi-label">Prospectos</span><strong className="vx-kpi-value">{funnel.prospects}</strong></article>
+            <article className="vx-glass-card vx-kpi-card"><span className="vx-kpi-label">Clientes totales</span><strong className="vx-kpi-value">{funnel.clients}</strong></article>
+            <article className="vx-glass-card vx-kpi-card"><span className="vx-kpi-label">Clientes originados en prospectos</span><strong className="vx-kpi-value">{funnel.converted}</strong></article>
+            <article className="vx-glass-card vx-kpi-card"><span className="vx-kpi-label">Conversión registrada</span><strong className="vx-kpi-value">{funnel.prospects ? ((funnel.converted / funnel.prospects) * 100).toFixed(1) : '0.0'}%</strong></article>
+          </div>}
+          <p className="vx-muted-sm">Relación entre clientes vinculados a un prospecto y prospectos registrados; no mide cohortes ni conversiones de campañas externas.</p>
+        </section>
       )}
     </div>
   );

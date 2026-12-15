@@ -1,15 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import {
-  Bar,
-  BarChart,
-  Cell,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis
-} from 'recharts';
+import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import {
   ArrowUpRight,
   Bot,
@@ -34,12 +24,12 @@ function CustomBarTooltip({ active, payload, label }) {
 export default function GrowthCommandCenter({
   user,
   summary,
-  subView,
   onNavigateModule
 }) {
   const [range, setRange] = useState('30d');
   const [recentExecutions, setRecentExecutions] = useState([]);
   const [salesList, setSalesList] = useState([]);
+  const [salesError, setSalesError] = useState('');
   const [bccrRate, setBccrRate] = useState(null);
 
   useEffect(() => {
@@ -48,7 +38,7 @@ export default function GrowthCommandCenter({
       .catch(() => {});
     apiRequest('/ventas')
       .then((res) => setSalesList(res.data || []))
-      .catch(() => {});
+      .catch((error) => setSalesError(error.message));
     apiRequest(`/bccr/tipo-cambio?fecha=${new Date().toISOString().slice(0, 10)}`)
       .then((res) => {
         if (res.data?.value) setBccrRate(Number(res.data.value));
@@ -56,26 +46,20 @@ export default function GrowthCommandCenter({
       .catch(() => {});
   }, []);
 
-  const hasLiveRevenue = Number(summary?.pipelineValue || 0) > 0 || salesList.length > 0;
-  const totalSalesCrc = salesList.reduce(
-    (acc, s) => acc + Number(s.monto_crc || s.monto || 0),
-    0
-  );
-  const displayRevenue =
-    totalSalesCrc > 0
-      ? totalSalesCrc
-      : Number(summary?.pipelineValue || 0) > 0
-        ? Number(summary.pipelineValue)
-        : 0;
-
-  const hasIncompleteData = !hasLiveRevenue || Number(summary?.prospects || 0) === 0;
+  const cutoff = new Date();
+  cutoff.setDate(cutoff.getDate() - ({ '30d': 30, '90d': 90, '12m': 365 }[range] || 30));
+  const periodSales = salesList.filter((sale) => sale.estado === 'confirmada' &&
+    sale.fecha_venta && new Date(sale.fecha_venta) >= cutoff);
+  const saleAmountCrc = (sale) => Number(sale.moneda === 'CRC' ? (sale.monto_crc ?? sale.monto) : sale.monto_crc);
+  const displayRevenue = periodSales.reduce((total, sale) => {
+    const amount = saleAmountCrc(sale);
+    return total + (Number.isFinite(amount) ? amount : 0);
+  }, 0);
+  const pipelineValue = Number(summary?.pipelineValue || 0);
+  const hasIncompleteData = !periodSales.length || Number(summary?.prospects || 0) === 0;
   const displayCampaigns = Number(summary?.campaigns || 0);
   const displayProspects = Number(summary?.prospects || 0);
   const displayClients = Number(summary?.clients || 0);
-  const conversionRate =
-    displayProspects > 0 && displayClients > 0
-      ? ((displayClients / displayProspects) * 100).toFixed(1)
-      : '0.0';
 
   const activityItems =
     recentExecutions.length > 0
@@ -88,9 +72,16 @@ export default function GrowthCommandCenter({
         }))
       : [];
 
-  const monthlyRevenue = [];
-  const prospectSources = [];
-  const peakMonth = { total: 0 };
+  const byMonth = new Map();
+  for (const sale of periodSales) {
+    const month = String(sale.fecha_venta).slice(0, 7);
+    const amount = saleAmountCrc(sale);
+    if (!/^\d{4}-\d{2}$/.test(month) || !Number.isFinite(amount)) continue;
+    byMonth.set(month, (byMonth.get(month) || 0) + amount);
+  }
+  const monthlyRevenue = [...byMonth].sort(([a], [b]) => a.localeCompare(b))
+    .map(([month, total]) => ({ month, total }));
+  const peakMonth = Math.max(0, ...monthlyRevenue.map((item) => item.total));
 
   return (
     <div className="vx-module-wrap">
@@ -126,91 +117,35 @@ export default function GrowthCommandCenter({
         </div>
       </div>
 
-      {/* Contextual subview focus banner if user clicked a specific sidebar section */}
-      {subView !== 'resumen' && (
-        <div className="vx-glass-card vx-subview-banner">
-          <div>
-            <strong>Vista contextual: {subView.replace('-resumen', '').toUpperCase()}</strong>
-            <p>Mostrando resumen ejecutivo. Puedes abrir el módulo completo en un clic.</p>
-          </div>
-          <div className="vx-subview-actions">
-            {subView === 'campanas-resumen' && (
-              <button
-                type="button"
-                className="vx-btn vx-btn-primary"
-                onClick={() => onNavigateModule('creativo', 'campanas')}
-              >
-                Ir a Creative Studio <ArrowUpRight size={14} />
-              </button>
-            )}
-            {(subView === 'prospectos-resumen' || subView === 'ingresos') && (
-              <button
-                type="button"
-                className="vx-btn vx-btn-primary"
-                onClick={() => onNavigateModule('crm', 'pipeline')}
-              >
-                Ir a Sales Dimension <ArrowUpRight size={14} />
-              </button>
-            )}
-            {subView === 'agentes-resumen' && (
-              <button
-                type="button"
-                className="vx-btn vx-btn-primary"
-                onClick={() => onNavigateModule('ia', 'universo')}
-              >
-                Ir a Intelligence Universe <ArrowUpRight size={14} />
-              </button>
-            )}
-            {subView === 'automatizaciones-resumen' && (
-              <button
-                type="button"
-                className="vx-btn vx-btn-primary"
-                onClick={() => onNavigateModule('automatizaciones', 'flujos')}
-              >
-                Ir a Automation Engine <ArrowUpRight size={14} />
-              </button>
-            )}
-            {subView === 'reportes-resumen' && (
-              <button
-                type="button"
-                className="vx-btn vx-btn-primary"
-                onClick={() => onNavigateModule('reportes', 'comerciales')}
-              >
-                Ir a Living Analytics <ArrowUpRight size={14} />
-              </button>
-            )}
-          </div>
-        </div>
-      )}
 
       {/* 4 KPI Cards Row */}
       <section className="vx-kpi-grid" aria-label="Indicadores principales">
         <article className="vx-glass-card vx-kpi-card is-featured">
           <div className="vx-kpi-head">
             <span className="vx-kpi-icon">₡</span>
-            <span className="vx-kpi-label">Ingresos / Pipeline</span>
+            <span className="vx-kpi-label">Ingresos confirmados · período</span>
           </div>
-          <strong className="vx-kpi-value">{formatCRC(displayRevenue)}</strong>
+          <strong className="vx-kpi-value">{salesError ? 'No disponible' : formatCRC(displayRevenue)}</strong>
           <div className="vx-kpi-foot">
-            <span className="vx-kpi-sub">≈ {formatUSD(displayRevenue, bccrRate)}</span>
+            <span className="vx-kpi-sub">{salesError || `${periodSales.length} venta(s) · ≈ ${formatUSD(displayRevenue, bccrRate)}`}</span>
           </div>
         </article>
 
         <article className="vx-glass-card vx-kpi-card">
           <div className="vx-kpi-head">
             <span className="vx-kpi-icon"><TrendingUp size={15} /></span>
-            <span className="vx-kpi-label">Tasa de conversión</span>
+            <span className="vx-kpi-label">Monto estimado de oportunidades</span>
           </div>
-          <strong className="vx-kpi-value">{conversionRate}%</strong>
+          <strong className="vx-kpi-value">{formatCRC(pipelineValue)}</strong>
           <div className="vx-kpi-foot">
-            <span className="vx-kpi-sub">{summary?.opportunities || 0} oportunidades</span>
+            <span className="vx-kpi-sub">{summary?.opportunities || 0} oportunidades · no son ingresos</span>
           </div>
         </article>
 
         <article className="vx-glass-card vx-kpi-card">
           <div className="vx-kpi-head">
             <span className="vx-kpi-icon"><Megaphone size={15} /></span>
-            <span className="vx-kpi-label">Campañas activas</span>
+            <span className="vx-kpi-label">Campañas registradas</span>
           </div>
           <strong className="vx-kpi-value">{displayCampaigns}</strong>
           <div className="vx-kpi-foot">
@@ -221,11 +156,11 @@ export default function GrowthCommandCenter({
         <article className="vx-glass-card vx-kpi-card">
           <div className="vx-kpi-head">
             <span className="vx-kpi-icon"><Users size={15} /></span>
-            <span className="vx-kpi-label">Prospectos nuevos</span>
+            <span className="vx-kpi-label">Prospectos registrados</span>
           </div>
           <strong className="vx-kpi-value">{displayProspects}</strong>
           <div className="vx-kpi-foot">
-            <span className="vx-kpi-sub">{displayClients} clientes activos</span>
+            <span className="vx-kpi-sub">{displayClients} clientes registrados</span>
           </div>
         </article>
       </section>
@@ -239,7 +174,7 @@ export default function GrowthCommandCenter({
               <h3>Ingresos por mes</h3>
               <small>Evolución comercial (CRC)</small>
             </div>
-            <span className="vx-peak-pill">{formatCRC(peakMonth.total)}</span>
+            <span className="vx-peak-pill">{formatCRC(peakMonth)}</span>
           </div>
           <div className="vx-chart-box">
             <ResponsiveContainer width="100%" height={235}>
@@ -264,59 +199,23 @@ export default function GrowthCommandCenter({
               </BarChart>
             </ResponsiveContainer>
           </div>
+          {salesError && <p className="vx-muted-sm" role="alert">{salesError}</p>}
+          {!salesError && monthlyRevenue.length === 0 && <p className="vx-muted-sm">No hay ventas confirmadas en el período seleccionado.</p>}
         </article>
 
-        {/* Prospect Sources Donut */}
+        {/* No atribuir canales sin datos de origen */}
         <article className="vx-glass-card vx-panel-card">
           <div className="vx-panel-head">
             <div>
               <h3>Origen de prospectos</h3>
-              <small>Distribución por canal</small>
+              <small>Datos de atribución</small>
             </div>
           </div>
-          <div className="vx-donut-layout">
-            <div className="vx-donut-wrap">
-              <ResponsiveContainer width="100%" height={185}>
-                <PieChart>
-                  <Pie
-                    data={prospectSources}
-                    dataKey="value"
-                    nameKey="name"
-                    innerRadius={52}
-                    outerRadius={76}
-                    paddingAngle={3}
-                    stroke="none"
-                  >
-                    {prospectSources.map((entry) => (
-                      <Cell key={entry.name} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    formatter={(value) => `${value}%`}
-                    contentStyle={{
-                      background: '#0f101d',
-                      border: '1px solid rgba(167,139,250,0.35)',
-                      borderRadius: '10px',
-                      color: '#f6f7fb'
-                    }}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
-              <div className="vx-donut-center">
-                <strong>{displayProspects}</strong>
-                <span>Total</span>
-              </div>
-            </div>
-            <ul className="vx-donut-legend">
-              {prospectSources.map((item) => (
-                <li key={item.name}>
-                  <span className="vx-legend-dot" style={{ background: item.color }} />
-                  <span className="vx-legend-name">{item.name}</span>
-                  <strong>{item.value}%</strong>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <strong className="vx-kpi-value">{displayProspects}</strong>
+          <p className="vx-muted-sm">Prospectos registrados. La API todavía no ofrece atribución verificable por origen; no se presenta un gráfico ficticio.</p>
+          <button type="button" className="vx-link-btn" onClick={() => onNavigateModule('crm', 'prospectos')}>
+            Ver prospectos <ArrowUpRight size={14} />
+          </button>
         </article>
 
         {/* Recent Activity Feed */}

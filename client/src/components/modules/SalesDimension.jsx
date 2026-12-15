@@ -355,7 +355,7 @@ export default function SalesDimension({ subView, onChangeSubView, role }) {
         </div>
 
         <div className="vx-header-controls">
-          <div className="vx-search-box">
+          {['pipeline', 'prospectos', 'clientes'].includes(subView) && <div className="vx-search-box">
             <Search size={14} />
             <input
               type="search"
@@ -363,7 +363,7 @@ export default function SalesDimension({ subView, onChangeSubView, role }) {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
-          </div>
+          </div>}
 
           {subView === 'pipeline' && (
             <div className="vx-segmented">
@@ -386,7 +386,7 @@ export default function SalesDimension({ subView, onChangeSubView, role }) {
             </div>
           )}
 
-          {canManageCRM && <button
+          {canManageCRM && ['pipeline', 'prospectos', 'clientes', 'ventas'].includes(subView) && <button
             type="button"
             className="vx-btn vx-btn-primary"
             onClick={() =>

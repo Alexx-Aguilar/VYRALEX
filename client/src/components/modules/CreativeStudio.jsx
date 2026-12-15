@@ -59,6 +59,11 @@ export default function CreativeStudio({ user, subView = 'campanas', onNavigateM
     return sum + (r.moneda === 'USD' ? (bccrRate ? val * bccrRate : 0) : val);
   }, 0);
   const hasUnconvertedUsd = !bccrRate && rows.some((row) => row.moneda === 'USD');
+  const campaignBudget = campaigns.reduce((sum, campaign) => {
+    const amount = Number(campaign.presupuesto || 0);
+    return sum + (campaign.moneda === 'USD' ? (bccrRate ? amount * bccrRate : 0) : amount);
+  }, 0);
+  const budgetNeedsRate = !bccrRate && campaigns.some((campaign) => campaign.moneda === 'USD');
 
   return (
     <div className="vx-module-wrap">
@@ -72,6 +77,8 @@ export default function CreativeStudio({ user, subView = 'campanas', onNavigateM
                   ? 'Calendario editorial'
                   : subView === 'activos'
                     ? 'Activos de marca'
+                  : subView === 'resultados'
+                    ? 'Resultados de campañas'
                     : 'Gestión de campañas'}
             </h1>
           </div>
@@ -80,7 +87,7 @@ export default function CreativeStudio({ user, subView = 'campanas', onNavigateM
           </p>
         </div>
 
-        {subView !== 'contenidos' && subView !== 'calendario' && <div className="vx-header-controls">
+        {subView === 'campanas' && <div className="vx-header-controls">
           <div className="vx-search-box">
             <Search size={14} />
             <input
@@ -118,7 +125,7 @@ export default function CreativeStudio({ user, subView = 'campanas', onNavigateM
       {wizardCampaign !== undefined && <CampaignWizard key={wizardCampaign?.id || 'new'} user={user} bccrRate={bccrRate} initialCampaign={wizardCampaign} onSaved={loadCampaigns} onClose={() => setWizardCampaign(undefined)} />}
 
       {/* CAMPAIGNS SPLIT VIEW */}
-      {wizardCampaign === undefined && (subView === 'campanas' || subView === 'resultados' || !['contenidos', 'calendario', 'activos'].includes(subView)) && (
+      {wizardCampaign === undefined && subView === 'campanas' && (
         <div className="vx-creative-split">
           <section className="vx-glass-card vx-table-card">
             <div className="vx-table-scroll">
@@ -202,6 +209,24 @@ export default function CreativeStudio({ user, subView = 'campanas', onNavigateM
             </div>
           </aside>
         </div>
+      )}
+
+      {wizardCampaign === undefined && subView === 'resultados' && (
+        <section className="vx-glass-card vx-panel-card">
+          <div className="vx-panel-head">
+            <div>
+              <h3>Estado y presupuesto de campañas</h3>
+              <small>Datos registrados en VYRALEX; no son métricas de plataformas externas.</small>
+            </div>
+          </div>
+          <div className="vx-kpi-grid">
+            <article className="vx-glass-card vx-kpi-card"><span className="vx-kpi-label">Total registradas</span><strong className="vx-kpi-value">{campaigns.length}</strong></article>
+            <article className="vx-glass-card vx-kpi-card"><span className="vx-kpi-label">Activas</span><strong className="vx-kpi-value">{campaigns.filter((campaign) => campaign.estado === 'activa').length}</strong></article>
+            <article className="vx-glass-card vx-kpi-card"><span className="vx-kpi-label">Borradores</span><strong className="vx-kpi-value">{campaigns.filter((campaign) => campaign.estado === 'borrador').length}</strong></article>
+            <article className="vx-glass-card vx-kpi-card"><span className="vx-kpi-label">Presupuesto registrado</span><strong className="vx-kpi-value">{budgetNeedsRate ? 'N/D' : formatCRC(campaignBudget)}</strong></article>
+          </div>
+          <p className="vx-muted-sm">Alcance, clics, conversiones y ROI requieren mediciones de los canales de publicación. No se muestran resultados ficticios.</p>
+        </section>
       )}
 
       {/* CONTENT ATELIER & CALENDARIO */}
