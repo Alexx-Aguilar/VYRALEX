@@ -8,7 +8,7 @@ const router = Router();
 
 const reviewSchema = z.object({
   estado: z.enum(['aprobada', 'editada', 'descartada']),
-  salidaJson: z.record(z.unknown()).optional()
+  salidaJson: z.record(z.string(), z.unknown()).optional()
 });
 
 const agents = [

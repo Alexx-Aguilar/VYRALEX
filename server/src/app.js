@@ -1,5 +1,6 @@
 import express from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
 import { getEnv } from './config/env.js';
 import healthRouter from './routes/health.js';
 import authRouter from './routes/auth.js';
@@ -26,8 +27,10 @@ export function createApp() {
   const env = getEnv();
 
   app.disable('x-powered-by');
+  // Preserve the API's strict CSP and HTTPS-only HSTS from securityHeaders.
+  app.use(helmet({ contentSecurityPolicy: false, strictTransportSecurity: false }));
   app.use(securityHeaders);
-  app.use(cors({ origin: env.clientUrl }));
+  app.use(cors({ origin: (origin, callback) => callback(null, origin === env.clientUrl) }));
   app.use(express.json({ limit: '1mb' }));
   app.use(apiRateLimit);
   app.use('/api', healthRouter);

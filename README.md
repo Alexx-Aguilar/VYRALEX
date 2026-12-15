@@ -15,7 +15,7 @@ La plataforma continúa en desarrollo. Actualmente dispone de:
 - pruebas automatizadas de autenticación, permisos, sesiones, automatización, BCCR e IA;
 - Core 3D visible en la landing y el modo Showcase, con alternativa cuando WebGL no está disponible.
 
-No se declara completado el anteproyecto: los tres archivos de workflows n8n están preparados para importar, pero aún no están configurados, activados ni verificados; BCCR y proveedores de IA externos requieren credenciales y pruebas reales; Customer Experience, Content Atelier y gobernanza requieren trabajo adicional. Consulta [la matriz de cumplimiento](./docs/MATRIZ_CUMPLIMIENTO.md) para el estado verificable.
+No se declara completado el anteproyecto: los tres workflows n8n están importados localmente y WF-02/WF-03 consultan la API, pero WF-01 aún no superó la prueba de entrada y falta configurar/verificar el envío de correos. BCCR y proveedores de IA externos requieren credenciales y pruebas reales; Customer Experience, Content Atelier y gobernanza requieren trabajo adicional. Consulta [la matriz de cumplimiento](./docs/MATRIZ_CUMPLIMIENTO.md) para el estado verificable.
 
 ## Arquitectura del repositorio
 
@@ -46,7 +46,7 @@ El frontend y el backend se ejecutan como workspaces independientes y se comunic
 - Three.js, React Three Fiber, GSAP, Motion y Recharts
 - Node.js y Express
 - PostgreSQL
-- JWT, bcrypt y Zod
+- JWT, bcrypt, Zod, Helmet y CORS restringido;
 - Jest y Supertest
 - Git y GitHub
 
@@ -136,6 +136,8 @@ npm test
 Las pruebas de API usan mocks de base de datos para validar reglas y permisos sin modificar datos. No sustituyen una prueba integral con PostgreSQL, n8n y los proveedores configurados.
 
 ## Seguridad y alcance
+
+La API utiliza Helmet, CSP restrictiva, CORS limitado al origen configurado, validación con Zod, rate limiting y autorización basada en rol y empresa. Las credenciales reales permanecen en el archivo privado `.env`, no en Git. Tras actualizar Zod, `npm audit --omit=dev` reporta **0 vulnerabilidades en dependencias de producción**; el árbol completo conserva 20 alertas moderadas en herramientas de desarrollo, principalmente Jest, que requieren revisión independiente antes de cambiar versiones mayores.
 
 ## Agentes de IA
 

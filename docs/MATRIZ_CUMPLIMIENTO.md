@@ -1,6 +1,6 @@
 # VYRALEX - Matriz de cumplimiento verificable
 
-Última revisión: 2026-12-14
+Última revisión: 2026-12-15
 
 | Área | Estado | Evidencia o bloqueo |
 |---|---|---|
@@ -12,7 +12,7 @@
 | Cierre de sesión seguro | Implementado | Revoca sesión y limpia token local |
 | Roles y permisos | Implementado | Administrador, Marketing, Ventas y Gerencia |
 | Rate limit general y de login | Implementado | Middleware de API y autenticación |
-| Cabeceras de seguridad | Implementado | Middleware propio; Helmet aún no está instalado |
+| Cabeceras de seguridad | Implementado y probado | Helmet más CSP/HSTS propias; CORS responde solo al origen del frontend configurado |
 | Campañas por pasos | Implementado en código, pendiente de prueba manual | Objetivo, canal/formato, contenido, destino, aprobación y activación; migración 09 aplicada en `vyralex_dev` local; falta recorrido real en navegador |
 | Content Atelier | Implementado en código, pendiente de recorrido manual | RF-12/13: CRUD de ideas, borradores y piezas programadas; calendario mensual con datos de PostgreSQL; migración 12 aplicada localmente. Falta prueba autenticada en navegador. |
 | Historial de interacciones | Implementado en código, pendiente de recorrido manual | RF-18: llamadas, correos y reuniones vinculadas a cliente u oportunidad; API CRUD con aislamiento por empresa. Migración 13 aplicada localmente. |
@@ -28,7 +28,7 @@
 | Diseño transversal | Mejorado, pendiente de auditoría completa | Paleta obsidiana/violeta/azul/turquesa, superficies y espaciado unificados; falta revisar cada módulo autenticado a varios anchos |
 | Core 3D y Showcase | Verificado visualmente | Canvas WebGL, escultura, anillos y pedestal visibles en landing y Showcase locales; hay fallback accesible |
 | Ocho esculturas 3D | Implementadas en código, pendiente de verificación visual | AG-01..08 tienen geometrías propias y vistas del universo; falta comprobar su render en navegador con sesión autorizada |
-| Automatizaciones n8n | Parcial | Endpoints y bitácora WF-01..03; JSON importables en `n8n/` sin credenciales, aún inactivos y no verificados en n8n. WF-01 no tiene formulario externo ni aviso al responsable. WF-02/03 requieren SMTP real, credenciales, pruebas de envío y manejo de fallo con bitácora. |
+| Automatizaciones n8n | Parcial | Tres workflows importados localmente; WF-02/WF-03 ejecutaron consulta y preparación en n8n, con resultados vacíos reales. WF-01 aún da 403 en la entrada. Falta SMTP, destinatarios/datos de prueba, pruebas de envío y manejo de fallo. No publicados. |
 | Recuperación de contraseña | Parcial | Código backend/frontend y migración 08; sin canal configurado no se crea token. Webhook con límite de 10 s; falta proveedor de correo real y prueba de entrega. |
 | Consentimiento y Ley 8968 | Parcial | Registro de consentimientos y solicitudes; falta revisión legal de textos y proceso final |
 | Eliminación/anonimización de cuenta | Pendiente | Requiere reglas de retención y confirmación de identidad |
@@ -36,12 +36,13 @@
 
 ## Verificación actual
 
-- 8 suites y 76 pruebas aprobadas en el entorno local; incluyen la estructura de los JSON n8n, pero las pruebas de rutas usan mocks y no sustituyen recorridos completos con PostgreSQL y n8n.
+- 8 suites y 78 pruebas aprobadas en el entorno local; incluyen la estructura de los JSON n8n, pero las pruebas de rutas usan mocks y no sustituyen recorridos completos con PostgreSQL y n8n.
+- Helmet y CORS comprobados en la API local: la base responde y un origen no permitido no recibe permiso CORS. `npm audit --omit=dev` reporta 0 vulnerabilidades; el árbol completo mantiene 20 alertas moderadas en dependencias de desarrollo.
 - Build Vite aprobado. Hay advertencias de tamaño de bundles, sin fallo de compilación.
 - Se comprobó visualmente la landing y Showcase en navegador con WebGL; la verificación responsive autenticada queda pendiente.
 - La landing ahora abre Showcase directamente; no aparenta registrar solicitudes sin backend. Automation Engine dejó de mostrar la gráfica fija de demostración como actividad real. El CRM no muestra oportunidades ni tipo de cambio ficticios.
 - Migración 09 aplicada a `vyralex_dev`; columnas de campañas verificadas por lectura.
-- Migración 10 aplicada a `vyralex_dev`; faltan importación, asociación de credenciales y validación de los tres workflows en n8n.
+- Migración 10 aplicada a `vyralex_dev`; WF-02/WF-03 consultan la API desde n8n, pero no hay correos enviados ni ejecuciones completas comprobadas.
 - Migración 11 aplicada a `vyralex_dev`; consultas y opiniones requieren recorrido manual autenticado en el navegador.
 - Migración 12 aplicada a `vyralex_dev`; tabla `contenidos` comprobada por lectura. El calendario y el CRUD editorial requieren recorrido manual autenticado.
 - Migración 13 aplicada a `vyralex_dev`; tabla `interacciones` comprobada por lectura. El historial comercial requiere recorrido manual autenticado.

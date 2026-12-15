@@ -19,6 +19,17 @@ describe('health endpoint', () => {
     expect(response.headers['x-content-type-options']).toBe('nosniff');
     expect(response.headers['x-frame-options']).toBe('DENY');
     expect(response.headers['content-security-policy']).toContain("frame-ancestors 'none'");
+    expect(response.headers['cross-origin-opener-policy']).toBe('same-origin');
+  });
+
+  test('does not grant browser access to an unapproved origin', async () => {
+    const response = await request(createApp()).get('/api/health').set('Origin', 'https://not-vyralex.example');
+    expect(response.headers['access-control-allow-origin']).toBeUndefined();
+  });
+
+  test('grants browser access to the configured frontend only', async () => {
+    const response = await request(createApp()).get('/api/health').set('Origin', 'http://localhost:5173');
+    expect(response.headers['access-control-allow-origin']).toBe('http://localhost:5173');
   });
 });
 
