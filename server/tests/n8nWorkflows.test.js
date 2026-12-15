@@ -1,0 +1,47 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { describe, test, expect } from '@jest/globals';
+
+const workflows = ['wf01', 'wf02', 'wf03'].map((key) =>
+  JSON.parse(readFileSync(fileURLToPath(new URL(`../../n8n/${key}.json`, import.meta.url)), 'utf8'))
+);
+
+describe('n8n workflow exports', () => {
+  test.each(workflows)('$name has connected nodes, no embedded credentials and is inactive', (flow) => {
+    expect(flow.active).toBe(false);
+    expect(flow.nodes.length).toBeGreaterThanOrEqual(3);
+    expect(flow.settings.timezone).toBe('America/Costa_Rica');
+    const names = new Set(flow.nodes.map((node) => node.name));
+    expect(names.size).toBe(flow.nodes.length);
+    for (const node of flow.nodes) {
+      expect(node.credentials).toBeUndefined();
+      if (node.type === 'n8n-nodes-base.code') expect(() => new Function(node.parameters.jsCode)).not.toThrow();
+      if (node.type === 'n8n-nodes-base.httpRequest') {
+        expect(node.parameters.authentication).toBe('genericCredentialType');
+        expect(node.parameters.genericAuthType).toBe('httpHeaderAuth');
+      }
+    }
+    for (const [source, output] of Object.entries(flow.connections)) {
+      expect(names.has(source)).toBe(true);
+      for (const connection of output.main.flat()) expect(names.has(connection.node)).toBe(true);
+    }
+    expect(JSON.stringify(flow)).not.toMatch(/N8N_WEBHOOK_SECRET\s*[:=]\s*[^",}\s]+/);
+  });
+
+  test('WF-01 validates input before the real backend endpoint', () => {
+    const flow = workflows[0];
+    expect(flow.nodes[0].type).toBe('n8n-nodes-base.webhook');
+    expect(flow.nodes[0].parameters.authentication).toBe('headerAuth');
+    expect(flow.nodes.at(-1).parameters.url).toContain('/wf01/prospecto');
+  });
+
+  test('WF-02 and WF-03 register completion only after email', () => {
+    for (const flow of workflows.slice(1)) {
+      const email = flow.nodes.find((node) => node.type === 'n8n-nodes-base.emailSend');
+      expect(email).toBeDefined();
+      const last = flow.nodes.at(-1);
+      expect(last.parameters.url).toMatch(/\/resultado$/);
+      expect(flow.connections[email.name].main[0][0].node).toBe(last.name);
+    }
+  });
+});

@@ -1,0 +1,93 @@
+{
+  "name": "VYRALEX WF-01 · Captura de prospectos",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "vyralex-prospectos",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "formulario-protegido",
+      "name": "Formulario protegido",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "vyralex-wf01-prospectos"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body ?? {};\nconst campanaId = Number(body.campanaId);\nconst claveExterna = String(body.claveExterna ?? '').trim();\nconst nombre = String(body.nombre ?? '').trim();\nconst email = String(body.email ?? '').trim().toLowerCase();\nconst telefono = String(body.telefono ?? '').trim();\nif (!Number.isSafeInteger(campanaId) || campanaId < 1 || claveExterna.length < 8 || claveExterna.length > 120 || nombre.length < 2 || nombre.length > 150 || (!email && !telefono)) throw new Error('Datos del prospecto incompletos o inválidos');\nif (email && (email.split('@').length !== 2 || !email.split('@')[1].includes('.'))) throw new Error('Correo inválido');\nif (telefono && telefono.length < 7) throw new Error('Teléfono inválido');\nreturn [{ json: { claveExterna, campanaId, nombre, ...(email ? { email } : {}), ...(telefono ? { telefono } : {}) } }];",
+        "mode": "runOnceForAllItems"
+      },
+      "id": "validar-prospecto",
+      "name": "Validar prospecto",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:3000/api/automations/wf01/prospecto",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "guardar-prospecto",
+      "name": "Guardar prospecto",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        540,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    }
+  ],
+  "connections": {
+    "Formulario protegido": {
+      "main": [
+        [
+          {
+            "node": "Validar prospecto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar prospecto": {
+      "main": [
+        [
+          {
+            "node": "Guardar prospecto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Costa_Rica"
+  },
+  "active": false,
+  "tags": []
+}

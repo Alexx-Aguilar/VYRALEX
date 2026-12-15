@@ -15,7 +15,7 @@ La plataforma continúa en desarrollo. Actualmente dispone de:
 - pruebas automatizadas de autenticación, permisos, sesiones, automatización, BCCR e IA;
 - Core 3D visible en la landing y el modo Showcase, con alternativa cuando WebGL no está disponible.
 
-No se declara completado el anteproyecto: los tres workflows n8n todavía no están exportados, importados ni verificados; BCCR y proveedores de IA externos requieren credenciales y pruebas reales; Customer Experience, Content Atelier y gobernanza requieren trabajo adicional. Consulta [la matriz de cumplimiento](./docs/MATRIZ_CUMPLIMIENTO.md) para el estado verificable.
+No se declara completado el anteproyecto: los tres archivos de workflows n8n están preparados para importar, pero aún no están configurados, activados ni verificados; BCCR y proveedores de IA externos requieren credenciales y pruebas reales; Customer Experience, Content Atelier y gobernanza requieren trabajo adicional. Consulta [la matriz de cumplimiento](./docs/MATRIZ_CUMPLIMIENTO.md) para el estado verificable.
 
 ## Arquitectura del repositorio
 
@@ -110,6 +110,8 @@ La migración `database/11_customer_experience.sql` agrega consultas y opiniones
 La migración `database/10_automation_runs.sql` crea una bitácora de ejecuciones y evita prospectos duplicados por empresa/correo o empresa/teléfono. Antes de ejecutar el script en otra base, resuelve cualquier duplicado existente. Configura `N8N_COMPANY_ID` con el ID real de la empresa y `N8N_WEBHOOK_SECRET` con un secreto privado largo en `.env`; comparte ese secreto únicamente con las credenciales de n8n. Los endpoints `/api/automations/wf01/prospecto`, `/wf02/pendientes` y `/wf03/resumen` requieren el encabezado `x-vyralex-webhook-secret`. WF-01 recibe un identificador externo único, una campaña activa y los datos del prospecto; la operación es idempotente. Si el contacto ya existe, actualiza el prospecto único encontrado; si correo y teléfono corresponden a dos personas distintas, devuelve conflicto sin fusionarlas. WF-02 y WF-03 ofrecen datos reales filtrados por empresa, pero todavía no envían correos ni constituyen workflows activos. Los tres workflows deben importarse, configurarse y probarse en n8n antes de considerarlos completos.
 
 WF-02 omite del listado las oportunidades con notificación ya registrada hoy; n8n deberá llamar `POST /api/automations/wf02/resultado` después del envío con `{ "oportunidadId": 1, "estado": "completada" }` (o `fallida` si el envío falla). WF-03 devuelve `ventas_semana`, `ingresos_semana_crc`, `actividad_semana` (ventas, interacciones, contenidos, consultas y opiniones), `destinatarios` de Gerencia y `ya_enviado`; n8n debe enviar solo si `actividad_semana > 0`, hay destinatarios y `ya_enviado` es falso. Después del envío n8n deberá llamar `POST /api/automations/wf03/resultado` con `{ "estado": "completada" }` o `fallida`. Los resultados se registran por oportunidad/día y empresa/semana, respectivamente. **Estos endpoints no envían mensajes por sí solos y el estado `completada` depende de que el workflow confirme una entrega real.**
+
+Los tres JSON de n8n se encuentran en [n8n/](./n8n/) y su [guía de importación](./n8n/README.md) explica la configuración privada de Header Auth y SMTP. Se entregan inactivos; importar no equivale a activar ni verificar el envío.
 
 ### Campañas por pasos
 

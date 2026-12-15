@@ -1,0 +1,162 @@
+{
+  "name": "VYRALEX WF-03 · Resumen semanal",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                0
+              ],
+              "triggerAtHour": 18,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "domingo-a-las-18-00",
+      "name": "Domingo a las 18:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "http://localhost:3000/api/automations/wf03/resumen",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "consultar-resumen",
+      "name": "Consultar resumen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $input.first().json;\nconst row = response.data;\nif (!response.ok || !row || !Array.isArray(row.destinatarios)) throw new Error('Respuesta de resumen inválida');\nif (row.ya_enviado || Number(row.actividad_semana) <= 0 || row.destinatarios.length === 0) return [];\nreturn [{ json: { destinatarios: row.destinatarios.join(','), texto: ['Resumen semanal VYRALEX', 'Campañas activas: ' + row.campanas_activas, 'Prospectos: ' + row.prospectos, 'Oportunidades: ' + row.oportunidades, 'Ventas esta semana: ' + row.ventas_semana, 'Ingresos esta semana (CRC): ' + row.ingresos_semana_crc, 'Actividad esta semana: ' + row.actividad_semana].join('\\\\n') } }];",
+        "mode": "runOnceForAllItems"
+      },
+      "id": "preparar-resumen",
+      "name": "Preparar resumen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "fromEmail": "CAMBIAR_EN_N8N@ejemplo.invalid",
+        "toEmail": "={{ $json.destinatarios }}",
+        "subject": "VYRALEX · Resumen semanal",
+        "emailFormat": "text",
+        "text": "={{ $json.texto }}",
+        "options": {}
+      },
+      "id": "enviar-resumen-a-gerencia",
+      "name": "Enviar resumen a Gerencia",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        780,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:3000/api/automations/wf03/resultado",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ estado: 'completada' }) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "registrar-env-o-wf-03",
+      "name": "Registrar envío WF-03",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1060,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    }
+  ],
+  "connections": {
+    "Domingo a las 18:00": {
+      "main": [
+        [
+          {
+            "node": "Consultar resumen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consultar resumen": {
+      "main": [
+        [
+          {
+            "node": "Preparar resumen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar resumen": {
+      "main": [
+        [
+          {
+            "node": "Enviar resumen a Gerencia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar resumen a Gerencia": {
+      "main": [
+        [
+          {
+            "node": "Registrar envío WF-03",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Costa_Rica"
+  },
+  "active": false,
+  "tags": []
+}
