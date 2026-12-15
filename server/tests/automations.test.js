@@ -44,6 +44,8 @@ describe('n8n automation endpoints', () => {
     expect(response.status).toBe(200);
     expect(response.body.data.ventas).toBe(1);
     expect(queryMock.mock.calls[0][1]).toEqual([1]);
+    expect(queryMock.mock.calls[0][0]).toContain('AS actividad_semana');
+    expect(queryMock.mock.calls[0][0]).toContain('AS ya_enviado');
   });
 
   test('excludes follow-ups already notified today', async () => {

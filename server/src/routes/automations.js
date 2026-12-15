@@ -146,6 +146,16 @@ router.get('/wf03/resumen', async (req, res, next) => {
       (SELECT COALESCE(SUM(CASE WHEN moneda = 'CRC' THEN monto ELSE monto_crc END), 0)
          FROM ventas WHERE empresa_id = $1 AND estado = 'confirmada'
          AND fecha_venta >= date_trunc('week', CURRENT_DATE)::date) AS ingresos_semana_crc,
+      (SELECT COUNT(*)::int FROM interacciones WHERE empresa_id = $1
+         AND realizada_en >= date_trunc('week', now()))
+      + (SELECT COUNT(*)::int FROM contenidos WHERE empresa_id = $1
+         AND creado_en >= date_trunc('week', now()))
+      + (SELECT COUNT(*)::int FROM consultas_clientes WHERE empresa_id = $1
+         AND creado_en >= date_trunc('week', now()))
+      + (SELECT COUNT(*)::int FROM opiniones_clientes WHERE empresa_id = $1
+         AND creado_en >= date_trunc('week', now()))
+      + (SELECT COUNT(*)::int FROM ventas WHERE empresa_id = $1 AND estado = 'confirmada'
+         AND fecha_venta >= date_trunc('week', CURRENT_DATE)::date) AS actividad_semana,
       (SELECT COALESCE(array_agg(u.email ORDER BY u.id), ARRAY[]::varchar[])
          FROM usuarios u JOIN roles r ON r.id = u.rol_id
          WHERE u.empresa_id = $1 AND u.activo = true AND r.nombre = 'Gerencia') AS destinatarios,
