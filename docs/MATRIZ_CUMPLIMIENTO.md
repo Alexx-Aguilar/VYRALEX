@@ -36,7 +36,7 @@
 
 ## Verificación actual
 
-- 8 suites y 75 pruebas aprobadas en el entorno local; incluyen la estructura de los JSON n8n, pero las pruebas de rutas usan mocks y no sustituyen recorridos completos con PostgreSQL y n8n.
+- 8 suites y 76 pruebas aprobadas en el entorno local; incluyen la estructura de los JSON n8n, pero las pruebas de rutas usan mocks y no sustituyen recorridos completos con PostgreSQL y n8n.
 - Build Vite aprobado. Hay advertencias de tamaño de bundles, sin fallo de compilación.
 - Se comprobó visualmente la landing y Showcase en navegador con WebGL; la verificación responsive autenticada queda pendiente.
 - La landing ahora abre Showcase directamente; no aparenta registrar solicitudes sin backend. Automation Engine dejó de mostrar la gráfica fija de demostración como actividad real. El CRM no muestra oportunidades ni tipo de cambio ficticios.

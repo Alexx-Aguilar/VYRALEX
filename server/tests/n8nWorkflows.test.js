@@ -44,4 +44,16 @@ describe('n8n workflow exports', () => {
       expect(flow.connections[email.name].main[0][0].node).toBe(last.name);
     }
   });
+
+  test('WF-03 prepares readable lines for the actual weekly email', () => {
+    const code = workflows[2].nodes.find((node) => node.name === 'Preparar resumen').parameters.jsCode;
+    const run = new Function('$input', code);
+    const result = run({ first: () => ({ json: { ok: true, data: {
+      destinatarios: ['gerencia@example.com'], actividad_semana: 1, ya_enviado: false,
+      campanas_activas: 1, prospectos: 1, oportunidades: 1, ventas_semana: 1,
+      ingresos_semana_crc: 1000
+    } } }) });
+    expect(result[0].json.texto).toContain('\n');
+    expect(result[0].json.texto).not.toContain('\\n');
+  });
 });

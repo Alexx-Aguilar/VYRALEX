@@ -49,7 +49,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const response = $input.first().json;\nconst row = response.data;\nif (!response.ok || !row || !Array.isArray(row.destinatarios)) throw new Error('Respuesta de resumen inválida');\nif (row.ya_enviado || Number(row.actividad_semana) <= 0 || row.destinatarios.length === 0) return [];\nreturn [{ json: { destinatarios: row.destinatarios.join(','), texto: ['Resumen semanal VYRALEX', 'Campañas activas: ' + row.campanas_activas, 'Prospectos: ' + row.prospectos, 'Oportunidades: ' + row.oportunidades, 'Ventas esta semana: ' + row.ventas_semana, 'Ingresos esta semana (CRC): ' + row.ingresos_semana_crc, 'Actividad esta semana: ' + row.actividad_semana].join('\\\\n') } }];",
+        "jsCode": "const response = $input.first().json;\nconst row = response.data;\nif (!response.ok || !row || !Array.isArray(row.destinatarios)) throw new Error('Respuesta de resumen inválida');\nif (row.ya_enviado || Number(row.actividad_semana) <= 0 || row.destinatarios.length === 0) return [];\nreturn [{ json: { destinatarios: row.destinatarios.join(','), texto: ['Resumen semanal VYRALEX', 'Campañas activas: ' + row.campanas_activas, 'Prospectos: ' + row.prospectos, 'Oportunidades: ' + row.oportunidades, 'Ventas esta semana: ' + row.ventas_semana, 'Ingresos esta semana (CRC): ' + row.ingresos_semana_crc, 'Actividad esta semana: ' + row.actividad_semana].join('\\n') } }];",
         "mode": "runOnceForAllItems"
       },
       "id": "preparar-resumen",

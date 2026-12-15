@@ -13,6 +13,8 @@ Los archivos [WF-01](./wf01.json), [WF-02](./wf02.json) y [WF-03](./wf03.json) s
 
 ## Alcance y límites actuales
 
+Si ya importaste una copia anterior de WF-03, los cambios en el JSON del repositorio **no actualizan automáticamente** el workflow guardado en n8n. Vuelve a importarlo o ajusta el nodo **Preparar resumen** para que el texto del correo use saltos de línea reales.
+
 - WF-01 registra prospectos de forma idempotente mediante VYRALEX. **El disparador de formulario externo y el aviso al responsable aún no están integrados**; importar el archivo no crea por sí solo un formulario o una notificación.
 - WF-02 consulta oportunidades vencidas diariamente, envía un correo al responsable y registra `completada` **solo después** del nodo SMTP. WF-03 consulta actividad de la semana, omite semanas sin actividad/sin destinatarios/ya enviadas, envía a Gerencia y registra `completada` tras SMTP.
 - No se han conectado ni probado aún las credenciales de correo en n8n; no se puede afirmar entrega real. Si SMTP falla, el flujo se detiene, pero **aún falta una rama que registre `fallida` y alerte a administración**. También falta verificar reintentos y errores de extremo a extremo. Los endpoints de resultado del backend admiten `fallida`.
