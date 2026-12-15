@@ -119,10 +119,6 @@ export default function LayoutShell({
           />
         </div>
 
-        <div className="vx-topbar-center">
-          <DynamicDock activeModule={activeModule} onSelectModule={onSelectModule} />
-        </div>
-
         <div className="vx-topbar-right">
           <Link to="/showcase" className="vx-showcase-pill" title="Abrir modo Showcase">
             <Sparkles size={14} strokeWidth={1.7} />
@@ -155,8 +151,7 @@ export default function LayoutShell({
                       type="button"
                       className="vx-popover-item"
                       onClick={() => {
-                        onSelectModule('ia');
-                        onSelectSubView('aprobaciones');
+                        onSelectModule('ia', 'aprobaciones');
                         setNotifOpen(false);
                       }}
                     >
@@ -225,27 +220,14 @@ export default function LayoutShell({
             </div>
           </div>
 
-          <nav className="vx-sidebar-nav">
-            {sidebarCfg.items.map((item) => {
-              const isActive = activeSubView === item.key;
-              const badgeVal =
-                item.badgeKey === 'pendingApprovals' && pendingApprovals > 0
-                  ? pendingApprovals
-                  : null;
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  className={`vx-side-item ${isActive ? 'is-active' : ''}`}
-                  onClick={() => onSelectSubView(item.key)}
-                >
-                  <span className="vx-side-bar" aria-hidden="true" />
-                  <span className="vx-side-label">{item.label}</span>
-                  {badgeVal !== null && <span className="vx-side-badge">{badgeVal}</span>}
-                </button>
-              );
-            })}
-          </nav>
+          <DynamicDock
+            activeModule={activeModule}
+            activeSubView={activeSubView}
+            moduleConfig={MODULE_SIDEBAR_CONFIG}
+            onSelectModule={onSelectModule}
+            onSelectSubView={onSelectSubView}
+            pendingApprovals={pendingApprovals}
+          />
 
           <div className="vx-sidebar-footer">
             <span className="vx-status-dot" />

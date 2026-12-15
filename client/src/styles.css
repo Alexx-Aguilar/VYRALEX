@@ -944,7 +944,7 @@ textarea:focus-visible {
 }
 
 /* =========================================================
-   APP SHELL: TOPBAR + DYNAMIC DOCK + CONTEXTUAL SIDEBAR
+   APP SHELL: TOPBAR + VERTICAL MODULE NAVIGATION
    ========================================================= */
 .vx-app-shell {
   min-height: 100vh;
@@ -958,76 +958,13 @@ textarea:focus-visible {
   z-index: 40;
   height: 70px;
   padding: 0 1.35rem;
-  display: grid;
-  grid-template-columns: auto 1fr auto;
+  display: flex;
+  justify-content: space-between;
   align-items: center;
   gap: 1rem;
   background: rgba(8, 9, 18, 0.92);
   border-bottom: 1px solid var(--border-subtle);
   backdrop-filter: blur(22px);
-}
-
-.vx-topbar-center {
-  display: flex;
-  justify-content: center;
-  min-width: 0;
-}
-
-.top-dynamic-dock {
-  display: flex;
-  justify-content: center;
-}
-
-.dock-track {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.3rem;
-  border-radius: 14px;
-  background: rgba(16, 17, 30, 0.85);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 8px 26px rgba(0, 0, 0, 0.4);
-}
-
-.dock-pill-btn {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.16rem;
-  min-width: 72px;
-  padding: 0.42rem 0.65rem;
-  border-radius: 10px;
-  border: 0;
-  background: transparent;
-  color: var(--text-secondary);
-  cursor: pointer;
-  z-index: 1;
-  transition: color 0.18s ease;
-}
-
-.dock-pill-btn:hover {
-  color: var(--text-primary);
-}
-
-.dock-pill-btn.is-active {
-  color: #ffffff;
-}
-
-.dock-active-glow {
-  position: absolute;
-  inset: 0;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #8b5cf6 0%, #5b21b6 100%);
-  box-shadow: 0 4px 18px rgba(124, 58, 237, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-  z-index: -1;
-}
-
-.dock-item-label {
-  font-size: 0.68rem;
-  font-weight: 500;
-  white-space: nowrap;
 }
 
 .vx-topbar-right {
@@ -1213,7 +1150,7 @@ textarea:focus-visible {
 .vx-workspace-grid {
   flex: 1;
   display: grid;
-  grid-template-columns: 244px minmax(0, 1fr);
+  grid-template-columns: 260px minmax(0, 1fr);
   gap: 1.25rem;
   max-width: 1520px;
   width: 100%;
@@ -1235,6 +1172,10 @@ textarea:focus-visible {
     rgba(12, 13, 24, 0.88);
   border: 1px solid var(--border-subtle);
   backdrop-filter: blur(18px);
+  max-height: calc(100vh - 110px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(167, 139, 250, 0.35) transparent;
 }
 
 .vx-sidebar-card {
@@ -1269,54 +1210,89 @@ textarea:focus-visible {
   color: var(--text-secondary);
 }
 
-.vx-sidebar-nav {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
+.vx-module-menu {
+  display: grid;
+  gap: 0.32rem;
 }
 
-.vx-side-item {
-  position: relative;
+.vx-menu-group {
+  border: 1px solid transparent;
+  border-radius: 12px;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.vx-menu-group.is-selected {
+  border-color: rgba(167, 139, 250, 0.2);
+  background: rgba(124, 58, 237, 0.07);
+}
+
+.vx-menu-module,
+.vx-menu-option {
+  width: 100%;
   display: flex;
   align-items: center;
-  gap: 0.55rem;
-  width: 100%;
-  padding: 0.58rem 0.75rem;
-  border-radius: 10px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: 0.82rem;
-  font-weight: 500;
   text-align: left;
+  border: 0;
   cursor: pointer;
-  transition: background 0.18s ease, color 0.18s ease;
-}
-
-.vx-side-item:hover {
-  color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.04);
-}
-
-.vx-side-item.is-active {
-  color: var(--text-primary);
-  background: rgba(124, 58, 237, 0.18);
-  border-color: rgba(167, 139, 250, 0.28);
-}
-
-.vx-side-bar {
-  width: 3px;
-  height: 16px;
-  border-radius: 4px;
+  color: var(--text-secondary);
   background: transparent;
 }
 
-.vx-side-item.is-active .vx-side-bar {
-  background: linear-gradient(180deg, #a78bfa, #23d9d2);
+.vx-menu-module {
+  gap: 0.75rem;
+  padding: 0.78rem 0.72rem;
+  border-radius: 11px;
+  font-size: 0.84rem;
+  font-weight: 600;
 }
 
-.vx-side-label {
-  flex: 1;
+.vx-menu-module span { flex: 1; }
+
+.vx-menu-module:hover,
+.vx-menu-module.is-active {
+  color: var(--text-primary);
+  background: linear-gradient(100deg, rgba(124, 58, 237, 0.26), rgba(35, 217, 210, 0.04));
+}
+
+.vx-menu-module.is-active > svg:first-child {
+  color: var(--violet-pale);
+  filter: drop-shadow(0 0 7px rgba(167, 139, 250, 0.6));
+}
+
+.vx-menu-chevron { transition: transform 0.2s ease; }
+.vx-menu-chevron.is-open { transform: rotate(180deg); }
+
+.vx-menu-options {
+  display: grid;
+  gap: 0.18rem;
+  margin: 0.15rem 0.45rem 0.6rem 1.55rem;
+  padding-left: 0.72rem;
+  border-left: 1px solid rgba(167, 139, 250, 0.25);
+  animation: vx-menu-reveal 0.2s ease-out;
+}
+
+.vx-menu-option {
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding: 0.55rem 0.62rem;
+  border-radius: 8px;
+  font-size: 0.77rem;
+  line-height: 1.3;
+}
+
+.vx-menu-option:hover,
+.vx-menu-option.is-active {
+  color: var(--text-primary);
+  background: rgba(167, 139, 250, 0.13);
+}
+
+.vx-menu-option.is-active {
+  box-shadow: inset 2px 0 var(--cyan-electric);
+}
+
+@keyframes vx-menu-reveal {
+  from { opacity: 0; transform: translateY(-5px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .vx-side-badge {
@@ -3210,24 +3186,6 @@ textarea:focus-visible {
 /* =========================================================
    RESPONSIVE BREAKPOINTS (360px - 1920px)
    ========================================================= */
-@media (min-width: 961px) and (max-width: 1300px) {
-  .vx-topbar {
-    height: auto;
-    min-height: 118px;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: 56px 52px;
-    gap: 0;
-  }
-  .vx-topbar-left { grid-column: 1; grid-row: 1; }
-  .vx-topbar-right { grid-column: 2; grid-row: 1; }
-  .vx-topbar-center {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    justify-content: center;
-  }
-  .vx-sidebar { top: 132px; }
-}
-
 @media (max-width: 1200px) {
   .vx-creative-summary .vx-summary-stack {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -3248,43 +3206,14 @@ textarea:focus-visible {
 }
 
 @media (max-width: 960px) {
-  .vx-topbar {
-    grid-template-columns: auto auto;
-    justify-content: space-between;
-  }
-  .vx-topbar-center {
-    position: fixed;
-    left: 0.65rem;
-    right: 0.65rem;
-    bottom: 0.65rem;
-    z-index: 50;
-  }
-  .dock-track {
-    width: 100%;
-    justify-content: space-around;
-    overflow-x: auto;
-  }
-  .dock-pill-btn {
-    min-width: 48px;
-    padding: 0.42rem 0.45rem;
-  }
-  .dock-item-label {
-    font-size: 0.62rem;
-  }
   .vx-workspace-grid {
     grid-template-columns: 1fr;
-    padding-bottom: 5.5rem;
+    padding-bottom: 2.5rem;
   }
   .vx-sidebar {
     position: static;
-  }
-  .vx-sidebar-nav {
-    flex-direction: row;
-    overflow-x: auto;
-  }
-  .vx-side-item {
-    width: auto;
-    white-space: nowrap;
+    max-height: none;
+    overflow: visible;
   }
   .vx-hero-grid,
   .vx-bento-grid,
@@ -3301,6 +3230,15 @@ textarea:focus-visible {
 }
 
 @media (max-width: 640px) {
+  .vx-topbar {
+    padding: 0 0.7rem;
+    gap: 0.45rem;
+  }
+  .vx-topbar-right { gap: 0.3rem; }
+  .vx-showcase-pill span,
+  .vx-user-meta { display: none; }
+  .vx-workspace-grid { padding: 0.75rem 0.7rem 2rem; }
+  .vx-sidebar { padding: 0.7rem; }
   .vx-creative-summary .vx-summary-stack {
     grid-template-columns: 1fr;
   }

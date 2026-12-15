@@ -116,7 +116,7 @@ export default function DashboardPage() {
       user={user}
       activeModule={activeModule}
       activeSubView={activeSubView}
-      onSelectModule={(mod) => handleSelectModule(mod)}
+      onSelectModule={handleSelectModule}
       onSelectSubView={handleSelectSubView}
       pendingApprovals={pendingApprovals}
       notifications={notifications}
