@@ -154,6 +154,57 @@ describe('role authorization', () => {
     expect(queryMock).not.toHaveBeenCalled();
   });
 
+  test('Marketing creates a scheduled content item for its own company', async () => {
+    verifyMock.mockReturnValue({ sub: 7, role: 'Marketing', empresaId: 2 });
+    queryMock.mockResolvedValue({ rowCount: 1, rows: [{ id: 9, titulo: 'Artículo', estado: 'programado' }] });
+    const response = await request(createApp()).post('/api/contenidos')
+      .set('Authorization', 'Bearer valid-token')
+      .send({ titulo: 'Artículo', estado: 'programado', fechaPlanificada: '2026-12-20', campanaId: 3 });
+    expect(response.status).toBe(201);
+    expect(queryMock.mock.calls[0][0]).toContain('c.empresa_id = $1');
+    expect(queryMock.mock.calls[0][1]).toEqual([2, 3, 7, 'Artículo', null, null, 'programado', '2026-12-20']);
+  });
+
+  test('scheduled content requires a date and cannot attach to another company campaign', async () => {
+    verifyMock.mockReturnValue({ sub: 7, role: 'Marketing', empresaId: 2 });
+    const invalid = await request(createApp()).post('/api/contenidos')
+      .set('Authorization', 'Bearer valid-token').send({ titulo: 'Artículo', estado: 'programado' });
+    expect(invalid.status).toBe(422);
+    expect(queryMock).not.toHaveBeenCalled();
+    queryMock.mockResolvedValue({ rowCount: 0, rows: [] });
+    const foreign = await request(createApp()).post('/api/contenidos')
+      .set('Authorization', 'Bearer valid-token').send({ titulo: 'Artículo', estado: 'idea', campanaId: 99 });
+    expect(foreign.status).toBe(422);
+  });
+
+  test('only Marketing can modify Content Atelier', async () => {
+    verifyMock.mockReturnValue({ sub: 1, role: 'Gerencia', empresaId: 2 });
+    const response = await request(createApp()).put('/api/contenidos/9')
+      .set('Authorization', 'Bearer valid-token').send({ titulo: 'Cambio' });
+    expect(response.status).toBe(403);
+    expect(queryMock).not.toHaveBeenCalled();
+  });
+
+  test('a content update is limited to its company', async () => {
+    verifyMock.mockReturnValue({ sub: 7, role: 'Marketing', empresaId: 2 });
+    queryMock.mockResolvedValue({ rowCount: 0, rows: [] });
+    const response = await request(createApp()).put('/api/contenidos/9')
+      .set('Authorization', 'Bearer valid-token').send({ titulo: 'Cambio' });
+    expect(response.status).toBe(404);
+    expect(queryMock.mock.calls[0][1]).toEqual([2, 9]);
+  });
+
+  test('Marketing can move an idea to a dated editorial draft', async () => {
+    verifyMock.mockReturnValue({ sub: 7, role: 'Marketing', empresaId: 2 });
+    queryMock.mockResolvedValueOnce({ rowCount: 1, rows: [{ id: 9, titulo: 'Idea', estado: 'idea', fecha_planificada: null, campana_id: null }] })
+      .mockResolvedValueOnce({ rowCount: 1, rows: [{ id: 9, titulo: 'Idea', estado: 'programado', fecha_planificada: '2026-12-20' }] });
+    const response = await request(createApp()).put('/api/contenidos/9')
+      .set('Authorization', 'Bearer valid-token')
+      .send({ estado: 'programado', fechaPlanificada: '2026-12-20' });
+    expect(response.status).toBe(200);
+    expect(queryMock.mock.calls[1][1]).toEqual(['Idea', null, null, 'programado', '2026-12-20', null, 2, 9]);
+  });
+
   test('rejects a prospect campaign outside the company', async () => {
     verifyMock.mockReturnValue({ sub: 2, role: 'Ventas', empresaId: 1, name: 'Ventas Demo' });
     queryMock.mockResolvedValueOnce({ rowCount: 0, rows: [] })

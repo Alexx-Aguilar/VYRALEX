@@ -1,23 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Calendar,
-  FileText,
   Layers,
   Megaphone,
   Plus,
   Search,
-  Sparkles,
   Trash2,
   TrendingUp,
 } from 'lucide-react';
 import { apiRequest, formatCRC, formatUSD } from '../../lib/api.js';
 import CampaignWizard from './CampaignWizard.jsx';
-
-const EDITORIAL_ITEMS = [
-  { day: 'Lun 14 Dic', title: 'Carrusel: 5 métricas que conectan marketing con ventas', channel: 'Instagram / LinkedIn', status: 'Programado' },
-  { day: 'Mié 16 Dic', title: 'Caso práctico: Automatización WF-01 para captación web', channel: 'Blog / Newsletter', status: 'Borrador' },
-  { day: 'Vie 18 Dic', title: 'Video corto: VYRALEX Core & Intelligence Universe', channel: 'Reels / Shorts', status: 'En revisión' }
-];
+import ContentAtelier from './ContentAtelier.jsx';
 
 export default function CreativeStudio({ user, subView = 'campanas', onNavigateModule }) {
   const [campaigns, setCampaigns] = useState([]);
@@ -88,7 +80,7 @@ export default function CreativeStudio({ user, subView = 'campanas', onNavigateM
           </p>
         </div>
 
-        <div className="vx-header-controls">
+        {subView !== 'contenidos' && subView !== 'calendario' && <div className="vx-header-controls">
           <div className="vx-search-box">
             <Search size={14} />
             <input
@@ -113,7 +105,7 @@ export default function CreativeStudio({ user, subView = 'campanas', onNavigateM
           <button type="button" className="vx-btn vx-btn-primary" onClick={() => setWizardCampaign(null)} disabled={!['Administrador', 'Marketing'].includes(user?.role)}>
             <Plus size={15} /> Nueva campaña
           </button>
-        </div>
+        </div>}
       </div>
 
       {message && (
@@ -214,42 +206,7 @@ export default function CreativeStudio({ user, subView = 'campanas', onNavigateM
 
       {/* CONTENT ATELIER & CALENDARIO */}
       {(subView === 'contenidos' || subView === 'calendario') && (
-        <div className="vx-cards-2col">
-          <article className="vx-glass-card vx-panel-card">
-            <div className="vx-panel-head">
-              <div>
-                <h3><Calendar size={16} className="vx-inline-icon" /> Calendario editorial</h3>
-                <small>Planificación semanal de piezas (Content Atelier)</small>
-              </div>
-              <span className="vx-demo-pill">Prototipo Atelier</span>
-            </div>
-            <div className="vx-activity-list">
-              {EDITORIAL_ITEMS.map((item) => (
-                <div key={item.title} className="vx-activity-item">
-                  <span className="vx-activity-icon tone-violet"><FileText size={14} /></span>
-                  <div className="vx-activity-text">
-                    <strong>{item.title}</strong>
-                    <small>{item.day} · {item.channel} · {item.status}</small>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </article>
-
-          <article className="vx-glass-card vx-panel-card">
-            <h3>Asistencia inteligente para contenido</h3>
-            <p className="vx-muted-sm">
-              Lanza el Creador de Contenido (AG-02) o Planificador Editorial (AG-03) en Intelligence Universe.
-            </p>
-            <button
-              type="button"
-              className="vx-btn vx-btn-primary"
-              onClick={() => onNavigateModule('ia', 'universo')}
-            >
-              <Sparkles size={15} /> Abrir Intelligence Universe
-            </button>
-          </article>
-        </div>
+        <ContentAtelier role={user?.role} campaigns={campaigns} subView={subView} onNavigateModule={onNavigateModule} />
       )}
 
       {/* BRAND ASSETS */}
