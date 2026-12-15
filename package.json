@@ -7,7 +7,8 @@
   "scripts": {
     "dev": "concurrently \"npm run dev --workspace server\" \"npm run dev --workspace client\"",
     "test": "npm run test --workspace server",
-    "build": "npm run build --workspace client"
+    "build": "npm run build --workspace client",
+    "db:check": "node scripts/check-database.mjs"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"

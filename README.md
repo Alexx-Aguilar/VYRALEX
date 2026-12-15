@@ -132,9 +132,10 @@ npm run dev
 
 ```powershell
 npm test
+npm run db:check
 ```
 
-Las pruebas de API usan mocks de base de datos para validar reglas y permisos sin modificar datos. No sustituyen una prueba integral con PostgreSQL, n8n y los proveedores configurados.
+Las pruebas de API usan mocks de base de datos para validar reglas y permisos. `db:check` consulta en modo de solo lectura las 22 tablas requeridas usando la conexión privada de `.env`; no ejecuta migraciones ni modifica datos. Estas comprobaciones no sustituyen un recorrido integral con PostgreSQL, n8n y los proveedores configurados.
 
 ## Seguridad y alcance
 

@@ -6,7 +6,7 @@
 |---|---|---|
 | Frontend React/Vite separado | Implementado | `client/` y build Vite aprobado |
 | Backend Express separado | Implementado | `server/` y API REST |
-| PostgreSQL | Implementado parcialmente | Esquemas SQL y conexión local configurada |
+| PostgreSQL | Esquema local verificado; integración parcial | `npm run db:check` confirmó 22/22 tablas requeridas en la base local y `/api/health` informó conexión activa. No sustituye pruebas integrales de todos los CRUD ni valida cada relación. |
 | JWT y bcrypt | Implementado en código | Login y pruebas; rol, empresa y estado de sesión se consultan en PostgreSQL en cada solicitud |
 | Sesiones revocables | Implementado en código | Migración `database/05_security_sessions.sql`; confirmar en cada entorno |
 | Cierre de sesión seguro | Implementado | Revoca sesión y limpia token local |
@@ -39,6 +39,7 @@
 
 - 8 suites y 83 pruebas aprobadas en el entorno local; incluyen aislamiento por empresa, registro seguro de fallos de agentes y alertas de seguimiento. Las pruebas de rutas usan mocks y no sustituyen recorridos completos con PostgreSQL y n8n.
 - Helmet y CORS comprobados en la API local: la base responde y un origen no permitido no recibe permiso CORS. `npm audit --omit=dev` reporta 0 vulnerabilidades; el árbol completo mantiene 20 alertas moderadas en dependencias de desarrollo.
+- `npm run db:check` comprobó en modo de solo lectura las 22 tablas requeridas de PostgreSQL local; no se ejecutaron migraciones.
 - Build Vite aprobado. Hay advertencias de tamaño de bundles, sin fallo de compilación.
 - Se comprobó visualmente la landing y Showcase en navegador con WebGL; la verificación responsive autenticada queda pendiente.
 - La landing ahora abre Showcase directamente; no aparenta registrar solicitudes sin backend. Automation Engine dejó de mostrar la gráfica fija de demostración como actividad real. El CRM no muestra oportunidades ni tipo de cambio ficticios.
