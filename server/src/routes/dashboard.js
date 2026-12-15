@@ -18,4 +18,25 @@ router.get('/summary', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
+router.get('/notifications', async (req, res, next) => {
+  if (!['Administrador', 'Ventas', 'Gerencia'].includes(req.user.role)) {
+    return res.json({ ok: true, data: [] });
+  }
+  try {
+    const result = await query(`SELECT o.id, o.proximo_seguimiento::text AS proximo_seguimiento
+      FROM oportunidades o JOIN etapas_comerciales e ON e.id = o.etapa_id
+      WHERE o.empresa_id = $1 AND o.proximo_seguimiento < CURRENT_DATE
+        AND e.nombre <> 'Ganado'
+        AND (o.responsable_id = $2 OR $3 IN ('Administrador', 'Gerencia'))
+      ORDER BY o.proximo_seguimiento, o.id LIMIT 10`,
+    [req.user.empresaId, req.user.sub, req.user.role]);
+    res.json({ ok: true, data: result.rows.map((row) => ({
+      id: row.id,
+      title: `Seguimiento vencido · oportunidad #${row.id}`,
+      detail: `Programado para ${String(row.proximo_seguimiento).slice(0, 10)}`,
+      module: 'crm', subView: 'actividades'
+    })) });
+  } catch (error) { next(error); }
+});
+
 export default router;

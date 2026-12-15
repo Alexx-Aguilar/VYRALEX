@@ -12,6 +12,7 @@ La plataforma continúa en desarrollo. Actualmente dispone de:
 - endpoints para campañas, prospectos, clientes y oportunidades;
 - pantalla base, inicio de sesión y panel protegido;
 - endpoint de salud para comprobar la conexión con PostgreSQL;
+- notificaciones internas de seguimientos vencidos, filtradas por empresa y responsable;
 - pruebas automatizadas de autenticación, permisos, sesiones, automatización, BCCR e IA;
 - Core 3D visible en la landing y el modo Showcase, con alternativa cuando WebGL no está disponible.
 

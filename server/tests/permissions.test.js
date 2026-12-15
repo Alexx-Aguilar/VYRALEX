@@ -314,6 +314,27 @@ describe('role authorization', () => {
     expect(response.body.data).toEqual({ campaigns: 2, prospects: 5, clients: 3, opportunities: 4, pipelineValue: '125000' });
   });
 
+  test('shows overdue follow-ups only for the current company and responsible sales user', async () => {
+    verifyMock.mockReturnValue({ sub: 2, role: 'Ventas', empresaId: 7 });
+    queryMock.mockResolvedValue({ rows: [{ id: 12, proximo_seguimiento: '2026-12-10' }] });
+    const response = await request(createApp()).get('/api/dashboard/notifications')
+      .set('Authorization', 'Bearer valid-token');
+    expect(response.status).toBe(200);
+    expect(response.body.data[0]).toMatchObject({ id: 12, module: 'crm', subView: 'actividades' });
+    expect(queryMock.mock.calls[0][0]).toContain('o.empresa_id = $1');
+    expect(queryMock.mock.calls[0][0]).toContain('o.responsable_id = $2');
+    expect(queryMock.mock.calls[0][1]).toEqual([7, 2, 'Ventas']);
+  });
+
+  test('does not expose sales follow-up alerts to Marketing', async () => {
+    verifyMock.mockReturnValue({ sub: 3, role: 'Marketing', empresaId: 7 });
+    const response = await request(createApp()).get('/api/dashboard/notifications')
+      .set('Authorization', 'Bearer valid-token');
+    expect(response.status).toBe(200);
+    expect(response.body.data).toEqual([]);
+    expect(queryMock).not.toHaveBeenCalled();
+  });
+
   test('reads only automation executions for the authenticated company', async () => {
     verifyMock.mockReturnValue({ sub: 1, role: 'Gerencia', empresaId: 2, name: 'Gerencia' });
     queryMock.mockResolvedValue({ rows: [{ id: 7, flujo_codigo: 'WF-01', estado: 'completada' }] });

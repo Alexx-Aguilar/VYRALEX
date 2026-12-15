@@ -94,6 +94,7 @@ export default function LayoutShell({
   onSelectSubView,
   pendingApprovals = 0,
   notifications = [],
+  notificationError = '',
   onLogout,
   children
 }) {
@@ -138,7 +139,7 @@ export default function LayoutShell({
             >
               <Bell size={17} strokeWidth={1.7} />
               {(notifications.length > 0 || pendingApprovals > 0) && (
-                <span className="vx-badge-dot">{pendingApprovals || notifications.length}</span>
+                <span className="vx-badge-dot">{pendingApprovals + notifications.length}</span>
               )}
             </button>
             {notifOpen && (
@@ -167,16 +168,22 @@ export default function LayoutShell({
                       </div>
                     </button>
                   )}
-                  {notifications.map((note, idx) => (
-                    <div key={idx} className="vx-popover-item">
+                  {notifications.map((note) => (
+                    <button type="button" key={note.id} className="vx-popover-item"
+                      onClick={() => {
+                        onSelectModule(note.module);
+                        onSelectSubView(note.subView);
+                        setNotifOpen(false);
+                      }}>
                       <span className="vx-dot-cyan" />
                       <div>
                         <strong>{note.title}</strong>
                         <small>{note.detail}</small>
                       </div>
-                    </div>
+                    </button>
                   ))}
-                  {pendingApprovals === 0 && notifications.length === 0 && (
+                  {notificationError && <p role="alert" className="vx-muted-xs">{notificationError}</p>}
+                  {!notificationError && pendingApprovals === 0 && notifications.length === 0 && (
                     <p className="vx-muted-xs">Todo al día en tu espacio de trabajo.</p>
                   )}
                 </div>

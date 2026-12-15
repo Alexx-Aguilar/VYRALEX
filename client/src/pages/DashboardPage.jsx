@@ -20,6 +20,8 @@ export default function DashboardPage() {
   const [activeModule, setActiveModule] = useState('inicio');
   const [activeSubView, setActiveSubView] = useState('resumen');
   const [pendingApprovals, setPendingApprovals] = useState(0);
+  const [notifications, setNotifications] = useState([]);
+  const [notificationError, setNotificationError] = useState('');
 
   useEffect(() => {
     if (!token) {
@@ -42,6 +44,22 @@ export default function DashboardPage() {
         navigate('/login');
       });
   }, [token, navigate]);
+
+  useEffect(() => {
+    if (!token) return;
+    let current = true;
+    apiRequest('/dashboard/notifications')
+      .then((result) => {
+        if (current) {
+          setNotifications(result.data || []);
+          setNotificationError('');
+        }
+      })
+      .catch(() => {
+        if (current) setNotificationError('No se pudieron cargar las alertas.');
+      });
+    return () => { current = false; };
+  }, [token, activeModule, activeSubView]);
 
   function handleSelectModule(modKey, explicitSubView) {
     setActiveModule(modKey);
@@ -77,7 +95,8 @@ export default function DashboardPage() {
       onSelectModule={(mod) => handleSelectModule(mod)}
       onSelectSubView={setActiveSubView}
       pendingApprovals={pendingApprovals}
-      notifications={[]}
+      notifications={notifications}
+      notificationError={notificationError}
       onLogout={handleLogout}
     >
       <AnimatePresence mode="wait">

@@ -17,6 +17,7 @@
 | Content Atelier | Implementado en código, pendiente de recorrido manual | RF-12/13: CRUD de ideas, borradores y piezas programadas; calendario mensual con datos de PostgreSQL; migración 12 aplicada localmente. Falta prueba autenticada en navegador. |
 | Historial de interacciones | Implementado en código, pendiente de recorrido manual | RF-18: llamadas, correos y reuniones vinculadas a cliente u oportunidad; API CRUD con aislamiento por empresa. Migración 13 aplicada localmente. |
 | Gestión de usuarios y perfil | Implementado en código, pendiente de recorrido manual | Administrador crea cuentas, asigna roles y activa/desactiva usuarios de su empresa; perfil propio y cambio de contraseña con verificación de la actual; acciones auditadas. API con pruebas de permisos, aislamiento y hash. |
+| Notificaciones internas | Implementado en código, pendiente de recorrido manual | Campana conectada a oportunidades con seguimiento vencido, con filtro por empresa y responsable; abre actividades del CRM. Sin oportunidades vencidas locales para verificar una alerta visible. |
 | Prospectos, clientes y oportunidades | Implementado parcialmente | CRUD y permisos; edición de prospectos y clientes en CRM. Referencias entre empresas bloqueadas. Falta auditoría manual completa |
 | Ventas | Implementado parcialmente | Registro, validación USD/CRC y requisito de oportunidad ganada; la interfaz no usa tasa BCCR ficticia y deshabilita ventas USD sin consulta válida; falta prueba manual integral |
 | Customer Experience | Implementado parcialmente | RF-20/21: consultas, estado y opiniones persistidas, API con permisos y aislamiento por empresa; migración 11 aplicada localmente. Faltan recorrido manual autenticado y funciones adicionales del módulo |
@@ -36,7 +37,7 @@
 
 ## Verificación actual
 
-- 8 suites y 81 pruebas aprobadas en el entorno local; incluyen aislamiento por empresa y registro seguro de fallos de agentes, además de la estructura de los JSON n8n. Las pruebas de rutas usan mocks y no sustituyen recorridos completos con PostgreSQL y n8n.
+- 8 suites y 83 pruebas aprobadas en el entorno local; incluyen aislamiento por empresa, registro seguro de fallos de agentes y alertas de seguimiento. Las pruebas de rutas usan mocks y no sustituyen recorridos completos con PostgreSQL y n8n.
 - Helmet y CORS comprobados en la API local: la base responde y un origen no permitido no recibe permiso CORS. `npm audit --omit=dev` reporta 0 vulnerabilidades; el árbol completo mantiene 20 alertas moderadas en dependencias de desarrollo.
 - Build Vite aprobado. Hay advertencias de tamaño de bundles, sin fallo de compilación.
 - Se comprobó visualmente la landing y Showcase en navegador con WebGL; la verificación responsive autenticada queda pendiente.
