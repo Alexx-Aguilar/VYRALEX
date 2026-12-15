@@ -326,6 +326,15 @@ export default function CampaignWizard({
         )}
       </div>
 
+      <div className="vx-wizard-progress-meta">
+        <span>Preparación de campaña</span>
+        <strong>Paso {String(step).padStart(2, '0')} / {String(WIZARD_STEPS.length).padStart(2, '0')}</strong>
+      </div>
+      <div className="vx-wizard-progress" role="progressbar" aria-label="Progreso del asistente"
+        aria-valuemin={1} aria-valuemax={WIZARD_STEPS.length} aria-valuenow={step}>
+        <span style={{ width: `${(step / WIZARD_STEPS.length) * 100}%` }} />
+      </div>
+
       {!canPersist && (
         <div className="vx-restricted-notice" role="alert">
           <AlertTriangle size={17} />
@@ -349,6 +358,7 @@ export default function CampaignWizard({
               type="button"
               className={`vx-wizard-step-btn ${isCurrent ? 'is-current' : ''} ${isCompleted ? 'is-completed' : ''}`}
               onClick={() => handleStepJump(item.id)}
+              aria-current={isCurrent ? 'step' : undefined}
             >
               <span className="vx-wizard-step-num">
                 {isCompleted && !isCurrent ? <Check size={12} /> : item.id}
