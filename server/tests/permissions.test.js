@@ -504,5 +504,22 @@ describe('role authorization', () => {
     const response = await request(createApp()).post('/api/agentes/AG-01/ejecutar').set('Authorization', 'Bearer valid-token').send({ input: 'Analiza el rendimiento de una campaña digital.' });
     expect(response.status).toBe(503);
     expect(response.body.code).toBe('AI_PROVIDER_NOT_CONFIGURED');
+    expect(queryMock.mock.calls[0][0]).toContain("'error'");
+    expect(queryMock.mock.calls[0][1]).toEqual(['AG-01', 1, expect.any(Number), 'Proveedor de IA no configurado']);
+  });
+
+  test('records a provider failure without persisting the input or raw error', async () => {
+    verifyMock.mockReturnValue({ sub: 1, role: 'Marketing', empresaId: 1 });
+    runAgentProviderMock.mockRejectedValue(new Error('Fallo externo con información privada'));
+    queryMock.mockResolvedValue({ rowCount: 1, rows: [{ id: 31 }] });
+    const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const response = await request(createApp()).post('/api/agentes/AG-01/ejecutar')
+      .set('Authorization', 'Bearer valid-token')
+      .send({ input: 'Contexto comercial privado de prueba.' });
+    expect(log).toHaveBeenCalledWith(expect.objectContaining({ message: 'Error del proveedor de IA' }));
+    log.mockRestore();
+    expect(response.status).toBe(500);
+    expect(queryMock.mock.calls[0][0]).toContain("'Solicitud fallida; contenido no almacenado'");
+    expect(queryMock.mock.calls[0][1]).toEqual(['AG-01', 1, expect.any(Number), 'Error del proveedor de IA']);
   });
 });
