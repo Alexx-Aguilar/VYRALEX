@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, FileWarning, KeyRound, ShieldCheck, Trash2, User } from 'lucide-react';
 import { apiRequest } from '../../lib/api.js';
+import UserManagement from './UserManagement.jsx';
+import ProfileSettings from './ProfileSettings.jsx';
 
 const ROLE_MATRIX = [
   { module: 'Growth Command Center', admin: 'Lectura', mkt: 'Lectura', ventas: 'Lectura', gerencia: 'Lectura' },
@@ -11,7 +13,7 @@ const ROLE_MATRIX = [
   { module: 'Control & Governance', admin: 'C L E X', mkt: 'Perfil propio', ventas: 'Perfil propio', gerencia: 'Perfil propio' }
 ];
 
-export default function ControlGovernance({ user, subView = 'perfil' }) {
+export default function ControlGovernance({ user, subView = 'perfil', onProfileUpdated }) {
   const [consents, setConsents] = useState([]);
   const [deletionReason, setDeletionReason] = useState('');
   const [deletionStep, setDeletionStep] = useState(1);
@@ -80,7 +82,7 @@ export default function ControlGovernance({ user, subView = 'perfil' }) {
       )}
 
       {/* PERFIL */}
-      {subView === 'perfil' && (
+      {subView === 'perfil' && (<>
         <div className="vx-cards-2col">
           <article className="vx-glass-card vx-panel-card">
             <h3><User size={16} className="vx-inline-icon" /> Perfil autenticado</h3>
@@ -103,7 +105,8 @@ export default function ControlGovernance({ user, subView = 'perfil' }) {
             </ul>
           </article>
         </div>
-      )}
+        <ProfileSettings onProfileUpdated={onProfileUpdated} />
+      </>)}
 
       {/* CONSENTIMIENTOS LEY 8968 */}
       {subView === 'consentimientos' && (
@@ -192,6 +195,9 @@ export default function ControlGovernance({ user, subView = 'perfil' }) {
       )}
 
       {/* ROLES & AUDIT */}
+      {subView === 'usuarios' && (user?.role === 'Administrador'
+        ? <UserManagement currentUserId={user.sub} />
+        : <p className="vx-muted-sm">Solo Administrador puede gestionar usuarios.</p>)}
       {(subView === 'usuarios' || subView === 'auditoria') && (
         <section className="vx-glass-card vx-table-card">
           <h3>Matriz de permisos por rol (RBAC en backend)</h3>

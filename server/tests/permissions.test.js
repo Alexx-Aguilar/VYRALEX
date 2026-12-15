@@ -240,6 +240,56 @@ describe('role authorization', () => {
     expect(queryMock).toHaveBeenCalledTimes(1);
   });
 
+  test('only an administrator can list company users', async () => {
+    verifyMock.mockReturnValue({ sub: 3, role: 'Ventas', empresaId: 2 });
+    const denied = await request(createApp()).get('/api/usuarios').set('Authorization', 'Bearer valid-token');
+    expect(denied.status).toBe(403);
+    expect(queryMock).not.toHaveBeenCalled();
+    verifyMock.mockReturnValue({ sub: 1, role: 'Administrador', empresaId: 2 });
+    queryMock.mockResolvedValue({ rows: [{ id: 1, nombre: 'Admin', rol: 'Administrador' }] });
+    const allowed = await request(createApp()).get('/api/usuarios').set('Authorization', 'Bearer valid-token');
+    expect(allowed.status).toBe(200);
+    expect(queryMock.mock.calls[0][1]).toEqual([2]);
+  });
+
+  test('administrator creates a user with hashed password in the same company', async () => {
+    verifyMock.mockReturnValue({ sub: 1, role: 'Administrador', empresaId: 2 });
+    queryMock.mockResolvedValueOnce({ rowCount: 1, rows: [{ id: 9, nombre: 'Ana', email: 'ana@example.test', activo: true }] })
+      .mockResolvedValueOnce({ rowCount: 1, rows: [] });
+    const response = await request(createApp()).post('/api/usuarios').set('Authorization', 'Bearer valid-token')
+      .send({ nombre: 'Ana', email: 'ANA@example.test', password: 'ClaveFuerte123!', rol: 'Ventas' });
+    expect(response.status).toBe(201);
+    expect(response.body.data).not.toHaveProperty('password_hash');
+    expect(queryMock.mock.calls[0][1][0]).toBe(2);
+    expect(queryMock.mock.calls[0][1][2]).toBe('ana@example.test');
+    expect(queryMock.mock.calls[0][1][3]).toMatch(/^\$2/);
+    expect(queryMock.mock.calls[1][1][1]).toBe('usuario_creado');
+  });
+
+  test('administrator cannot change own role or modify a user in another company', async () => {
+    verifyMock.mockReturnValue({ sub: 1, role: 'Administrador', empresaId: 2 });
+    const self = await request(createApp()).patch('/api/usuarios/1').set('Authorization', 'Bearer valid-token')
+      .send({ rol: 'Ventas' });
+    expect(self.status).toBe(409);
+    expect(queryMock).not.toHaveBeenCalled();
+    queryMock.mockResolvedValueOnce({ rowCount: 0, rows: [] });
+    const foreign = await request(createApp()).patch('/api/usuarios/99').set('Authorization', 'Bearer valid-token')
+      .send({ activo: false });
+    expect(foreign.status).toBe(404);
+    expect(queryMock.mock.calls[0][1]).toEqual([null, false, 99, 2]);
+  });
+
+  test('own profile update stays within company and is audited', async () => {
+    verifyMock.mockReturnValue({ sub: 3, role: 'Ventas', empresaId: 2 });
+    queryMock.mockResolvedValueOnce({ rowCount: 1, rows: [{ id: 3, nombre: 'Ana', email: 'ana@example.test', empresa_id: 2 }] })
+      .mockResolvedValueOnce({ rowCount: 1, rows: [] });
+    const response = await request(createApp()).put('/api/usuarios/me').set('Authorization', 'Bearer valid-token')
+      .send({ nombre: 'Ana', email: 'ANA@example.test' });
+    expect(response.status).toBe(200);
+    expect(queryMock.mock.calls[0][1]).toEqual(['Ana', 'ana@example.test', 3, 2]);
+    expect(queryMock.mock.calls[1][1][1]).toBe('perfil_actualizado');
+  });
+
   test('rejects a prospect campaign outside the company', async () => {
     verifyMock.mockReturnValue({ sub: 2, role: 'Ventas', empresaId: 1, name: 'Ventas Demo' });
     queryMock.mockResolvedValueOnce({ rowCount: 0, rows: [] })

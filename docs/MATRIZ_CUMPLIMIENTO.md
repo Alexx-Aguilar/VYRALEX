@@ -16,6 +16,7 @@
 | Campañas por pasos | Implementado en código, pendiente de prueba manual | Objetivo, canal/formato, contenido, destino, aprobación y activación; migración 09 aplicada en `vyralex_dev` local; falta recorrido real en navegador |
 | Content Atelier | Implementado en código, pendiente de recorrido manual | RF-12/13: CRUD de ideas, borradores y piezas programadas; calendario mensual con datos de PostgreSQL; migración 12 aplicada localmente. Falta prueba autenticada en navegador. |
 | Historial de interacciones | Implementado en código, pendiente de recorrido manual | RF-18: llamadas, correos y reuniones vinculadas a cliente u oportunidad; API CRUD con aislamiento por empresa. Migración 13 aplicada localmente. |
+| Gestión de usuarios y perfil | Implementado en código, pendiente de recorrido manual | Administrador crea cuentas, asigna roles y activa/desactiva usuarios de su empresa; perfil propio y cambio de contraseña con verificación de la actual; acciones auditadas. API con pruebas de permisos, aislamiento y hash. |
 | Prospectos, clientes y oportunidades | Implementado parcialmente | CRUD y permisos; edición de prospectos y clientes en CRM. Referencias entre empresas bloqueadas. Falta auditoría manual completa |
 | Ventas | Implementado parcialmente | Registro, validación USD/CRC y requisito de oportunidad ganada; la interfaz no usa tasa BCCR ficticia y deshabilita ventas USD sin consulta válida; falta prueba manual integral |
 | Customer Experience | Implementado parcialmente | RF-20/21: consultas, estado y opiniones persistidas, API con permisos y aislamiento por empresa; migración 11 aplicada localmente. Faltan recorrido manual autenticado y funciones adicionales del módulo |
@@ -35,7 +36,7 @@
 
 ## Verificación actual
 
-- 7 suites y 59 pruebas aprobadas en el entorno local; las pruebas de rutas usan mocks y no sustituyen recorridos completos con PostgreSQL y n8n.
+- 7 suites y 63 pruebas aprobadas en el entorno local; las pruebas de rutas usan mocks y no sustituyen recorridos completos con PostgreSQL y n8n.
 - Build Vite aprobado. Hay advertencias de tamaño de bundles, sin fallo de compilación.
 - Se comprobó visualmente la landing y Showcase en navegador con WebGL; la verificación responsive autenticada queda pendiente.
 - La landing ahora abre Showcase directamente; no aparenta registrar solicitudes sin backend. Automation Engine dejó de mostrar la gráfica fija de demostración como actividad real. El CRM no muestra oportunidades ni tipo de cambio ficticios.

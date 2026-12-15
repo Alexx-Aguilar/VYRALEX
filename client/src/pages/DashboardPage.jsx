@@ -126,7 +126,8 @@ export default function DashboardPage() {
             <LivingAnalytics subView={activeSubView} />
           )}
           {activeModule === 'configuracion' && (
-            <ControlGovernance user={user} subView={activeSubView} />
+            <ControlGovernance user={user} subView={activeSubView}
+              onProfileUpdated={(profile) => setUser((current) => ({ ...current, name: profile.nombre }))} />
           )}
         </motion.div>
       </AnimatePresence>

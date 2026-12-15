@@ -97,6 +97,10 @@ La migración `database/12_content_atelier.sql` agrega contenidos editoriales vi
 
 La migración `database/13_sales_interactions.sql` crea `interacciones` para llamadas, correos y reuniones vinculadas a un cliente o una oportunidad de la misma empresa. En `vyralex_dev`, ejecútala con `node --env-file=.env database/apply-local-migration.mjs 13_sales_interactions.sql`. En **CRM → Actividades**, Ventas y Administrador pueden registrar, editar y eliminar interacciones; Gerencia puede consultarlas. Registrar un correo aquí no lo envía al destinatario.
 
+### Usuarios y perfil
+
+En **Configuración → Usuarios**, Administrador puede consultar las cuentas de su empresa, crear usuarios con uno de los cuatro roles, cambiar roles y activar o desactivar cuentas ajenas. No existe registro público. La API protege estas operaciones con JWT y validación del rol vigente en PostgreSQL; desactivar una cuenta revoca sus sesiones. En **Configuración → Perfil**, cada persona puede editar su nombre y correo, y cambiar su contraseña indicando la actual. El cambio de contraseña cierra las demás sesiones. Las acciones quedan registradas en `auditoria_sistema` (migración 07). Comparte las contraseñas iniciales únicamente por un canal privado; no las incluyas en el repositorio.
+
 ### Atención al cliente
 
 La migración `database/11_customer_experience.sql` agrega consultas y opiniones asociadas a clientes de la empresa. En una instalación local de desarrollo, ejecuta `node --env-file=.env database/apply-local-migration.mjs 11_customer_experience.sql`; el comando solo admite `vyralex_dev` en localhost. En **CRM → Atención al cliente**, Administrador y Ventas pueden registrar consultas, actualizar su estado y registrar opiniones reales; Gerencia solo puede consultarlas. No se generan valoraciones de demostración. El asistente AG-05 no envía respuestas automáticamente.
