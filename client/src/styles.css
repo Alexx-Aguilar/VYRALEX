@@ -2518,6 +2518,20 @@ textarea:focus-visible {
   min-width: 0;
 }
 
+/* El rendimiento de n8n tiene su propia banda; nunca invade el diagrama ni la tabla. */
+.vx-auto-split {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'flow' 'performance' 'catalog';
+  gap: 1.15rem;
+}
+
+.vx-auto-split > .vx-auto-main { display: contents; }
+.vx-auto-split .vx-flow-canvas-card { grid-area: flow; }
+.vx-auto-split .vx-auto-side { grid-area: performance; }
+.vx-auto-split .vx-table-card { grid-area: catalog; min-width: 0; }
+.vx-auto-split .vx-table-scroll { min-width: 0; width: 100%; }
+.vx-auto-split .vx-table { min-width: 780px; }
+
 .vx-campaign-cell {
   display: flex;
   align-items: center;
@@ -2574,6 +2588,29 @@ textarea:focus-visible {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.65rem;
+}
+
+.vx-auto-side .vx-auto-metrics-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.vx-auto-side {
+  border-color: rgba(167, 139, 250, 0.22);
+  background: linear-gradient(120deg, rgba(26, 21, 42, 0.95), rgba(10, 13, 25, 0.98));
+}
+
+.vx-auto-side .vx-summary-tile {
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.025);
+  box-shadow: none;
+}
+
+.vx-auto-side .vx-stat3d-empty { min-height: 90px; }
+
+@media (max-width: 760px) {
+  .vx-auto-side .vx-auto-metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .vx-summary-tile {
