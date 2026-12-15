@@ -101,4 +101,36 @@ describe('n8n automation endpoints', () => {
     expect(clientQueryMock.mock.calls[3][1][0]).toBe(1);
     expect(releaseMock).toHaveBeenCalled();
   });
+
+  test('updates one existing prospect on a duplicate contact without creating another', async () => {
+    clientQueryMock.mockResolvedValueOnce({}).mockResolvedValueOnce({ rowCount: 1, rows: [{ id: 4 }] })
+      .mockResolvedValueOnce({ rowCount: 1, rows: [{ id: 7 }] })
+      .mockResolvedValueOnce({ rowCount: 0, rows: [] })
+      .mockResolvedValueOnce({ rowCount: 1, rows: [{ id: 12 }] })
+      .mockResolvedValueOnce({ rowCount: 1, rows: [] })
+      .mockResolvedValueOnce({ rowCount: 1, rows: [] })
+      .mockResolvedValueOnce({});
+    const response = await request(createApp()).post('/api/automations/wf01/prospecto')
+      .set('x-vyralex-webhook-secret', 'local-secret-for-tests')
+      .send({ claveExterna: 'submission-2', campanaId: 4, nombre: 'Nombre actualizado', email: 'CLIENTE@example.test' });
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({ duplicate: true, data: { id: 12 } });
+    expect(clientQueryMock.mock.calls[4][1]).toEqual([1, 'cliente@example.test', null]);
+    expect(clientQueryMock.mock.calls[5][1]).toEqual(['Nombre actualizado', 4, 'cliente@example.test', null, 1, 12]);
+    expect(clientQueryMock.mock.calls[6][1]).toEqual(['duplicada', 12, 7]);
+  });
+
+  test('does not merge two different prospects matched by email and phone', async () => {
+    clientQueryMock.mockResolvedValueOnce({}).mockResolvedValueOnce({ rowCount: 1, rows: [{ id: 4 }] })
+      .mockResolvedValueOnce({ rowCount: 1, rows: [{ id: 7 }] })
+      .mockResolvedValueOnce({ rowCount: 0, rows: [] })
+      .mockResolvedValueOnce({ rowCount: 2, rows: [{ id: 12 }, { id: 13 }] })
+      .mockResolvedValueOnce({});
+    const response = await request(createApp()).post('/api/automations/wf01/prospecto')
+      .set('x-vyralex-webhook-secret', 'local-secret-for-tests')
+      .send({ claveExterna: 'submission-3', campanaId: 4, nombre: 'Contacto', email: 'cliente@example.test', telefono: '88888888' });
+    expect(response.status).toBe(409);
+    expect(response.body.code).toBe('AMBIGUOUS_CONTACT');
+    expect(clientQueryMock.mock.calls.some(([sql]) => sql.includes('UPDATE prospectos'))).toBe(false);
+  });
 });

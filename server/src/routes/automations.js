@@ -70,12 +70,29 @@ router.post('/wf01/prospecto', async (req, res, next) => {
       VALUES ($1, $2, $3, $4, $5, 'nuevo') ON CONFLICT DO NOTHING RETURNING id`,
       [req.automationCompanyId, lead.campanaId, lead.nombre,
         lead.email?.toLowerCase() || null, lead.telefono || null]);
+    let prospectId = inserted.rows[0]?.id || null;
+    if (!prospectId) {
+      const matches = await client.query(`SELECT id FROM prospectos WHERE empresa_id = $1
+        AND (($2::varchar IS NOT NULL AND lower(email) = lower($2))
+          OR ($3::varchar IS NOT NULL AND telefono = $3)) FOR UPDATE`,
+      [req.automationCompanyId, lead.email?.toLowerCase() || null, lead.telefono || null]);
+      if (matches.rowCount !== 1) {
+        await client.query('ROLLBACK');
+        return res.status(409).json({ ok: false, code: 'AMBIGUOUS_CONTACT', message: 'El contacto corresponde a más de un prospecto' });
+      }
+      prospectId = matches.rows[0].id;
+      await client.query(`UPDATE prospectos SET nombre = $1, campana_id = $2,
+        email = COALESCE($3, email), telefono = COALESCE($4, telefono)
+        WHERE empresa_id = $5 AND id = $6`,
+      [lead.nombre, lead.campanaId, lead.email?.toLowerCase() || null,
+        lead.telefono || null, req.automationCompanyId, prospectId]);
+    }
     const state = inserted.rowCount ? 'completada' : 'duplicada';
     await client.query('UPDATE automatizacion_ejecuciones SET estado = $1, prospecto_id = $2, actualizado_en = now() WHERE id = $3',
-      [state, inserted.rows[0]?.id || null, claim.rows[0].id]);
+      [state, prospectId, claim.rows[0].id]);
     await client.query('COMMIT');
     res.status(inserted.rowCount ? 201 : 200).json({ ok: true, duplicate: !inserted.rowCount,
-      data: inserted.rowCount ? { id: inserted.rows[0].id } : null });
+      data: { id: prospectId } });
   } catch (error) {
     if (client) await client.query('ROLLBACK').catch(() => {});
     next(error);
