@@ -1589,6 +1589,131 @@ textarea:focus-visible {
   background: linear-gradient(160deg, rgba(128, 84, 243, 0.07), rgba(5, 7, 17, 0.25));
 }
 
+.vx-stat3d {
+  --stat-front: #7951db;
+  --stat-side: #37226f;
+  --stat-top: #b69bff;
+  width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  padding: 0.85rem 0.75rem 0.5rem;
+  border: 1px solid rgba(167, 139, 250, 0.16);
+  border-radius: 12px;
+  background: radial-gradient(ellipse at 50% 100%, rgba(102, 64, 184, 0.16), transparent 65%), #0b0d1b;
+}
+
+.vx-stat3d.tone-cyan {
+  --stat-front: #20b9c3;
+  --stat-side: #12636e;
+  --stat-top: #8cf3eb;
+}
+
+.vx-stat3d-grid {
+  display: flex;
+  align-items: end;
+  gap: clamp(0.55rem, 1.8vw, 1.2rem);
+  min-width: max-content;
+  min-height: 220px;
+  padding: 0.5rem 0.4rem 0;
+  background: repeating-linear-gradient(to top, rgba(167, 139, 250, 0.11) 0 1px, transparent 1px 45px);
+}
+
+.vx-stat3d.is-compact .vx-stat3d-grid { min-height: 142px; }
+
+.vx-stat3d-column {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  justify-items: center;
+  gap: 0.35rem;
+  width: clamp(48px, 5.5vw, 78px);
+  height: 220px;
+}
+
+.vx-stat3d.is-compact .vx-stat3d-column { height: 142px; width: 52px; }
+
+.vx-stat3d-value {
+  font-size: 0.69rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.vx-stat3d-track {
+  display: flex;
+  align-items: end;
+  width: 60%;
+  height: 100%;
+  min-height: 0;
+  perspective: 360px;
+}
+
+.vx-stat3d-bar {
+  position: relative;
+  width: 100%;
+  height: var(--stat-height);
+  background: linear-gradient(110deg, var(--stat-front), var(--stat-side));
+  border: 1px solid color-mix(in srgb, var(--stat-top) 60%, transparent);
+  box-shadow: 0 0 20px color-mix(in srgb, var(--stat-front) 25%, transparent);
+  transform: rotateY(-16deg);
+  transform-origin: bottom center;
+  animation: vx-stat-grow 0.65s ease-out backwards;
+}
+
+.vx-stat3d-bar::before,
+.vx-stat3d-bar::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+}
+
+.vx-stat3d-bar::before {
+  inset: -1px -9px -1px auto;
+  width: 9px;
+  background: var(--stat-side);
+  transform: skewY(-35deg);
+  transform-origin: left bottom;
+}
+
+.vx-stat3d-bar::after {
+  inset: -7px 0 auto -1px;
+  height: 7px;
+  background: var(--stat-top);
+  transform: skewX(-54deg);
+  transform-origin: left bottom;
+}
+
+.vx-stat3d-label {
+  max-width: 100%;
+  color: var(--text-secondary);
+  font-size: 0.68rem;
+  text-align: center;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.vx-stat3d-empty {
+  min-height: 120px;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  border: 1px dashed rgba(167, 139, 250, 0.28);
+  border-radius: 12px;
+  color: var(--text-secondary);
+  background: radial-gradient(circle at center, rgba(124, 58, 237, 0.1), transparent 70%);
+  text-align: center;
+  font-size: 0.84rem;
+}
+
+@keyframes vx-stat-grow {
+  from { transform: rotateY(-16deg) scaleY(0); }
+  to { transform: rotateY(-16deg) scaleY(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vx-stat3d-bar { animation: none; }
+}
+
 .vx-subview-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 
 .vx-panel-head {

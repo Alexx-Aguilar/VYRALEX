@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import Statistics3D, { formatCompactCRC } from '../Statistics3D.jsx';
 import {
   ArrowUpRight,
   Bot,
@@ -11,16 +11,6 @@ import {
 } from 'lucide-react';
 import { apiRequest, formatCRC, formatUSD } from '../../lib/api.js';
 
-function CustomBarTooltip({ active, payload, label }) {
-  if (!active || !payload?.length) return null;
-  return (
-    <div className="vx-chart-tooltip">
-      <strong>{label}</strong>
-      <span>{formatCRC(payload[0].value)}</span>
-    </div>
-  );
-}
-
 export default function GrowthCommandCenter({
   user,
   summary,
@@ -29,6 +19,7 @@ export default function GrowthCommandCenter({
   const [range, setRange] = useState('30d');
   const [recentExecutions, setRecentExecutions] = useState([]);
   const [salesList, setSalesList] = useState([]);
+  const [salesLoading, setSalesLoading] = useState(true);
   const [salesError, setSalesError] = useState('');
   const [bccrRate, setBccrRate] = useState(null);
 
@@ -38,7 +29,8 @@ export default function GrowthCommandCenter({
       .catch(() => {});
     apiRequest('/ventas')
       .then((res) => setSalesList(res.data || []))
-      .catch((error) => setSalesError(error.message));
+      .catch((error) => setSalesError(error.message))
+      .finally(() => setSalesLoading(false));
     apiRequest(`/bccr/tipo-cambio?fecha=${new Date().toISOString().slice(0, 10)}`)
       .then((res) => {
         if (res.data?.value) setBccrRate(Number(res.data.value));
@@ -176,31 +168,10 @@ export default function GrowthCommandCenter({
             </div>
             <span className="vx-peak-pill">{formatCRC(peakMonth)}</span>
           </div>
-          <div className="vx-chart-box">
-            <ResponsiveContainer width="100%" height={235}>
-              <BarChart data={monthlyRevenue} margin={{ top: 14, right: 8, left: -12, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="vxBarGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#a78bfa" stopOpacity={0.95} />
-                    <stop offset="55%" stopColor="#7c3aed" stopOpacity={0.8} />
-                    <stop offset="100%" stopColor="#2e1065" stopOpacity={0.35} />
-                  </linearGradient>
-                </defs>
-                <XAxis dataKey="month" stroke="#6b7280" fontSize={12} tickLine={false} axisLine={false} />
-                <YAxis
-                  stroke="#6b7280"
-                  fontSize={11}
-                  tickLine={false}
-                  axisLine={false}
-                  tickFormatter={(v) => `₡${Math.round(v / 1_000_000)}M`}
-                />
-                <Tooltip content={<CustomBarTooltip />} cursor={{ fill: 'rgba(139, 92, 246, 0.08)' }} />
-                <Bar dataKey="total" fill="url(#vxBarGrad)" radius={[8, 8, 2, 2]} maxBarSize={38} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-          {salesError && <p className="vx-muted-sm" role="alert">{salesError}</p>}
-          {!salesError && monthlyRevenue.length === 0 && <p className="vx-muted-sm">No hay ventas confirmadas en el período seleccionado.</p>}
+          {salesLoading ? <p className="vx-stat3d-empty" role="status">Cargando ventas…</p> : salesError ?
+            <p className="vx-stat3d-empty" role="alert">{salesError}</p> :
+            <Statistics3D data={monthlyRevenue} labelKey="month" valueKey="total"
+              formatValue={formatCompactCRC} emptyMessage="No hay ventas confirmadas en el período seleccionado." />}
         </article>
 
         {/* No atribuir canales sin datos de origen */}

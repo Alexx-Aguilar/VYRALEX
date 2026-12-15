@@ -1,12 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import {
-  Area,
-  AreaChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis
-} from 'recharts';
+import Statistics3D, { formatCompactCRC } from '../Statistics3D.jsx';
 import { Coins, Download, RefreshCw } from 'lucide-react';
 import { apiRequest, formatCRC } from '../../lib/api.js';
 
@@ -29,15 +22,19 @@ export default function LivingAnalytics({ subView = 'comerciales' }) {
     'La consulta utiliza el servicio oficial del BCCR y requiere credenciales configuradas en el servidor.'
   );
   const [sales, setSales] = useState([]);
+  const [salesLoading, setSalesLoading] = useState(true);
   const [salesError, setSalesError] = useState('');
   const [campaigns, setCampaigns] = useState([]);
+  const [campaignsLoading, setCampaignsLoading] = useState(true);
   const [campaignsError, setCampaignsError] = useState('');
   const [funnel, setFunnel] = useState(null);
   const [funnelError, setFunnelError] = useState('');
 
   useEffect(() => {
-    apiRequest('/ventas').then((r) => setSales(r.data || [])).catch((error) => setSalesError(error.message));
-    apiRequest('/campanas').then((r) => setCampaigns(r.data || [])).catch((error) => setCampaignsError(error.message));
+    apiRequest('/ventas').then((r) => setSales(r.data || []))
+      .catch((error) => setSalesError(error.message)).finally(() => setSalesLoading(false));
+    apiRequest('/campanas').then((r) => setCampaigns(r.data || []))
+      .catch((error) => setCampaignsError(error.message)).finally(() => setCampaignsLoading(false));
     Promise.all([apiRequest('/prospectos'), apiRequest('/clientes')])
       .then(([prospects, clients]) => {
         const prospectRows = prospects.data || [];
@@ -147,37 +144,10 @@ export default function LivingAnalytics({ subView = 'comerciales' }) {
                 <small>Ventas confirmadas registradas en CRC</small>
               </div>
             </div>
-            <div className="vx-chart-box">
-              <ResponsiveContainer width="100%" height={250}>
-                <AreaChart data={revenueByMonth}>
-                  <defs>
-                    <linearGradient id="vxRevArea" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#23d9d2" stopOpacity={0.45} />
-                      <stop offset="100%" stopColor="#23d9d2" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <XAxis dataKey="month" stroke="#6b7280" fontSize={12} tickLine={false} axisLine={false} />
-                  <YAxis
-                    stroke="#6b7280"
-                    fontSize={11}
-                    tickLine={false}
-                    axisLine={false}
-                    tickFormatter={(v) => `₡${Math.round(v / 1_000_000)}M`}
-                  />
-                  <Tooltip
-                    formatter={(val) => formatCRC(val)}
-                    contentStyle={{
-                      background: '#0f101d',
-                      border: '1px solid rgba(167,139,250,0.35)',
-                      borderRadius: '10px'
-                    }}
-                  />
-                  <Area type="monotone" dataKey="total" name="Ingresos" stroke="#23d9d2" strokeWidth={2.2} fill="url(#vxRevArea)" />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-            {salesError && <p className="vx-muted-sm" role="alert">{salesError}</p>}
-            {!salesError && !revenueByMonth.length && <p className="vx-muted-sm">No hay ventas confirmadas para graficar.</p>}
+            {salesLoading ? <p className="vx-stat3d-empty" role="status">Cargando ventas…</p> : salesError ?
+              <p className="vx-stat3d-empty" role="alert">{salesError}</p> :
+              <Statistics3D data={revenueByMonth} labelKey="month" valueKey="total"
+                formatValue={formatCompactCRC} tone="cyan" emptyMessage="No hay ventas confirmadas para graficar." />}
           </article>
 
           <article className="vx-glass-card vx-panel-card">
@@ -193,12 +163,12 @@ export default function LivingAnalytics({ subView = 'comerciales' }) {
           <h3>Campañas por canal</h3>
           <p className="vx-muted-sm">Distribución de campañas registradas. No representa alcance, clics ni ROI.</p>
           {campaignsError && <p role="alert">{campaignsError}</p>}
-          {!campaignsError && channels.length === 0 && <p className="vx-muted-sm">No hay campañas con canales para analizar.</p>}
-          <div className="vx-activity-list">
-            {channels.map(([name, count]) => <div className="vx-activity-item" key={name}>
-              <div className="vx-activity-text"><strong>{name}</strong><small>{count} campaña(s)</small></div>
-            </div>)}
-          </div>
+          {campaignsLoading && <p className="vx-stat3d-empty" role="status">Cargando campañas…</p>}
+          {!campaignsLoading && !campaignsError && <Statistics3D
+            data={channels.map(([label, value]) => ({ label, value }))}
+            emptyMessage="No hay campañas con canales para analizar."
+            formatValue={(value) => `${value} campaña(s)`}
+          />}
           <p className="vx-muted-xs">La atribución de ventas por canal aún no está disponible en la API.</p>
         </section>
       )}

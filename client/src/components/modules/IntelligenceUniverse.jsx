@@ -14,6 +14,7 @@ import {
 import { AGENTS_CATALOG } from '../../data/agentsCatalog.js';
 import { apiRequest } from '../../lib/api.js';
 import { AgentCardSculptureView } from '../AgentUniverse3D.jsx';
+import Statistics3D from '../Statistics3D.jsx';
 
 function cleanText(value) {
   return String(value || '')
@@ -89,11 +90,13 @@ export default function IntelligenceUniverse({ role, subView = 'universo', onExe
   const [hoveredCode, setHoveredCode] = useState(null);
   const [input, setInput] = useState('');
   const [executions, setExecutions] = useState([]);
+  const [executionsLoading, setExecutionsLoading] = useState(true);
   const [executing, setExecuting] = useState(false);
   const [progress, setProgress] = useState(0);
   const [message, setMessage] = useState('');
 
   async function loadExecutions() {
+    setExecutionsLoading(true);
     try {
       const body = await apiRequest('/agentes/ejecuciones');
       const rows = body.data || [];
@@ -101,6 +104,8 @@ export default function IntelligenceUniverse({ role, subView = 'universo', onExe
       onExecutionsUpdated?.(rows);
     } catch (error) {
       setMessage(error.message || 'No se pudo cargar el historial.');
+    } finally {
+      setExecutionsLoading(false);
     }
   }
 
@@ -160,6 +165,10 @@ export default function IntelligenceUniverse({ role, subView = 'universo', onExe
   const avgDuration = executions.length
     ? Math.round(executions.reduce((sum, ex) => sum + Number(ex.duracion_ms || 0), 0) / executions.length)
     : 0;
+  const executionsByAgent = AGENTS_CATALOG.map((agent) => ({
+    label: agent.code,
+    value: executions.filter((execution) => execution.agente_codigo === agent.code).length
+  }));
 
   return (
     <div className="vx-module-wrap vx-universe-root">
@@ -461,6 +470,7 @@ export default function IntelligenceUniverse({ role, subView = 'universo', onExe
 
       {/* METRICAS IA VIEW */}
       {subView === 'metricas-ia' && (
+        <>
         <section className="vx-kpi-grid">
           <article className="vx-glass-card vx-kpi-card">
             <div className="vx-kpi-head"><Cpu size={15} /><span>Total ejecuciones</span></div>
@@ -483,6 +493,15 @@ export default function IntelligenceUniverse({ role, subView = 'universo', onExe
             <small className="vx-kpi-sub">Promedio {avgDuration} ms</small>
           </article>
         </section>
+        <section className="vx-glass-card vx-panel-card">
+          <div className="vx-panel-head">
+            <div><h3>Ejecuciones por agente</h3><small>Conteo real del historial registrado</small></div>
+          </div>
+          {executionsLoading ? <p className="vx-stat3d-empty" role="status">Cargando ejecuciones…</p> :
+            <Statistics3D data={executionsByAgent} compact
+              emptyMessage="Aún no hay ejecuciones de agentes para comparar." />}
+        </section>
+        </>
       )}
     </div>
   );

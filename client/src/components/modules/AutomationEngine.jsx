@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { apiRequest } from '../../lib/api.js';
-import { Area, AreaChart, ResponsiveContainer, Tooltip } from 'recharts';
+import Statistics3D from '../Statistics3D.jsx';
 import {
   Activity,
   Bell,
@@ -261,28 +261,9 @@ export default function AutomationEngine({ subView = 'flujos' }) {
             </div>
 
             {historyStatus === 'error' && <p role="alert" className="vx-muted-sm">{historyError}</p>}
-            {historyStatus === 'success' && executions.length === 0 ? (
-              <p className="vx-muted-sm">Aún no hay ejecuciones para graficar.</p>
-            ) : <div className="vx-spark-card">
-              <ResponsiveContainer width="100%" height={120}>
-                <AreaChart data={activity}>
-                  <defs>
-                    <linearGradient id="vxAutoGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#8b5cf6" stopOpacity={0.65} />
-                      <stop offset="100%" stopColor="#8b5cf6" stopOpacity={0.0} />
-                    </linearGradient>
-                  </defs>
-                  <Tooltip
-                    contentStyle={{
-                      background: '#0f101d',
-                      border: '1px solid rgba(139,92,246,0.35)',
-                      borderRadius: '8px'
-                    }}
-                  />
-                  <Area type="monotone" dataKey="v" stroke="#a78bfa" strokeWidth={2.2} fill="url(#vxAutoGrad)" />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>}
+            {historyStatus === 'loading' && <p className="vx-muted-sm">Cargando ejecuciones…</p>}
+            {historyStatus === 'success' && <Statistics3D data={activity} labelKey="p" valueKey="v" compact
+              emptyMessage="Aún no hay ejecuciones para graficar." />}
           </aside>
         </div>
       )}
@@ -326,15 +307,8 @@ export default function AutomationEngine({ subView = 'flujos' }) {
               <div className="vx-summary-tile"><span>Duplicadas</span><strong>{duplicates}</strong></div>
               <div className="vx-summary-tile"><span>Fallidas</span><strong>{failed}</strong></div>
             </div>
-            {executions.length === 0 ? <p className="vx-muted-sm">Aún no hay ejecuciones para analizar.</p> :
-              <div className="vx-chart-box">
-                <ResponsiveContainer width="100%" height={220}>
-                  <AreaChart data={activity}>
-                    <Tooltip />
-                    <Area type="monotone" dataKey="v" name="Ejecuciones" stroke="#a78bfa" fill="rgba(139,92,246,0.18)" />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>}
+            <Statistics3D data={activity} labelKey="p" valueKey="v"
+              emptyMessage="Aún no hay ejecuciones para analizar." />
           </>}
         </section>
       )}
