@@ -75,7 +75,8 @@
       "position": [
         780,
         0
-      ]
+      ],
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -99,6 +100,27 @@
         1060,
         0
       ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:3000/api/automations/wf02/resultado",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ oportunidadId: $('Preparar recordatorios').item.json.oportunidadId, estado: 'fallida' }) }}",
+        "options": { "timeout": 10000 }
+      },
+      "id": "registrar-fallo-wf-02",
+      "name": "Registrar fallo WF-02",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [ 1060, 220 ],
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 2000
@@ -143,6 +165,13 @@
         [
           {
             "node": "Registrar envío WF-02",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Registrar fallo WF-02",
             "type": "main",
             "index": 0
           }

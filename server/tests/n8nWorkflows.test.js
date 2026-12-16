@@ -35,13 +35,19 @@ describe('n8n workflow exports', () => {
     expect(flow.nodes.at(-1).parameters.url).toContain('/wf01/prospecto');
   });
 
-  test('WF-02 and WF-03 register completion only after email', () => {
+  test('WF-02 and WF-03 register success or failure only after the email attempt', () => {
     for (const flow of workflows.slice(1)) {
       const email = flow.nodes.find((node) => node.type === 'n8n-nodes-base.emailSend');
       expect(email).toBeDefined();
-      const last = flow.nodes.at(-1);
-      expect(last.parameters.url).toMatch(/\/resultado$/);
-      expect(flow.connections[email.name].main[0][0].node).toBe(last.name);
+      expect(email.onError).toBe('continueErrorOutput');
+      const outputs = flow.connections[email.name].main;
+      expect(outputs).toHaveLength(2);
+      for (const [index, state] of ['completada', 'fallida'].entries()) {
+        const target = flow.nodes.find((node) => node.name === outputs[index][0].node);
+        expect(target.type).toBe('n8n-nodes-base.httpRequest');
+        expect(target.parameters.url).toMatch(/\/resultado$/);
+        expect(target.parameters.jsonBody).toContain(`estado: '${state}'`);
+      }
     }
   });
 
