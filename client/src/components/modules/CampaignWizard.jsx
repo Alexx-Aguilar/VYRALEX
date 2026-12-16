@@ -316,7 +316,7 @@ export default function CampaignWizard({
         <div>
           <span className="vx-eyebrow-text">CREATIVE STUDIO · FLUJO GUIADO</span>
           <h2>
-            {initialCampaign ? `Editar campaña #${initialCampaign.id}` : 'Asistente de creación de campaña'}
+            {initialCampaign ? `${savedStatus === 'activa' ? 'Consultar' : 'Editar'} campaña #${initialCampaign.id}` : 'Asistente de creación de campaña'}
           </h2>
         </div>
         {onClose && (
@@ -341,6 +341,12 @@ export default function CampaignWizard({
           <span>
             Tu rol actual (<strong>{user?.role}</strong>) es de solo lectura en Campañas. La creación y activación en servidor requieren rol <strong>Marketing</strong> o <strong>Administrador</strong>.
           </span>
+        </div>
+      )}
+      {savedStatus === 'activa' && (
+        <div className="vx-restricted-notice" role="status">
+          <CheckCircle2 size={17} />
+          <span>Campaña activa: puedes consultar sus pasos, pero no modificarla. La publicación externa se gestiona por separado.</span>
         </div>
       )}
 
@@ -382,7 +388,7 @@ export default function CampaignWizard({
       )}
 
       {/* STEP CONTENT */}
-      <div className="vx-wizard-body">
+      <fieldset className="vx-wizard-body" disabled={savedStatus === 'activa'} aria-label="Datos de la campaña">
         {step === 1 && (
           <div className="vx-wizard-panel">
             <h3>1. Revisión inicial y validación</h3>
@@ -741,7 +747,7 @@ export default function CampaignWizard({
             )}
           </div>
         )}
-      </div>
+      </fieldset>
 
       {/* WIZARD FOOTER NAVIGATION */}
       <div className="vx-wizard-footer">

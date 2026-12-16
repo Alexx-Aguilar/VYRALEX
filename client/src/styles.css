@@ -3101,7 +3101,7 @@ textarea:focus-visible {
   line-height: 1.3;
 }
 
-.vx-wizard-body { min-width: 0; }
+.vx-wizard-body { min-width: 0; margin: 0; padding: 0; border: 0; }
 
 .vx-wizard-panel {
   max-width: 1000px;
