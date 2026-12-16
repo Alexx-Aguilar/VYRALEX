@@ -24,8 +24,13 @@ export async function apiRequest(path, options = {}) {
 }
 
 export function formatCRC(value) {
-  const num = Number(value || 0);
-  return `₡${Math.round(num).toLocaleString('es-CR')}`;
+  const num = Number(value ?? 0);
+  if (!Number.isFinite(num)) return 'N/D';
+  const amount = Number(num.toFixed(2));
+  return `₡${amount.toLocaleString('es-CR', {
+    minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+    maximumFractionDigits: 2
+  })}`;
 }
 
 export function formatUSD(value, rate) {
