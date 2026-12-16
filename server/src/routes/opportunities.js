@@ -45,8 +45,16 @@ router.patch('/:id/etapa', allowRoles('Administrador', 'Ventas'), async (req, re
   try {
     const parsed = z.object({ etapaId: z.number().int().positive() }).safeParse(req.body);
     if (!parsed.success) return res.status(422).json({ ok: false, code: 'VALIDATION_ERROR', message: 'Etapa inválida' });
-    const result = await query('UPDATE oportunidades SET etapa_id = $1 WHERE id = $2 AND empresa_id = $3 RETURNING *', [parsed.data.etapaId, req.params.id, req.user.empresaId]);
-    if (!result.rowCount) return res.status(404).json({ ok: false, code: 'NOT_FOUND', message: 'Oportunidad no encontrada' });
+    const result = await query(`UPDATE oportunidades o SET etapa_id = e.id
+      FROM etapas_comerciales e
+      WHERE o.id = $2 AND o.empresa_id = $3 AND e.id = $1 RETURNING o.*`,
+    [parsed.data.etapaId, req.params.id, req.user.empresaId]);
+    if (!result.rowCount) {
+      const opportunity = await query('SELECT id FROM oportunidades WHERE id = $1 AND empresa_id = $2',
+        [req.params.id, req.user.empresaId]);
+      if (!opportunity.rowCount) return res.status(404).json({ ok: false, code: 'NOT_FOUND', message: 'Oportunidad no encontrada' });
+      return res.status(422).json({ ok: false, code: 'INVALID_STAGE', message: 'Etapa comercial no válida' });
+    }
     res.json({ ok: true, data: result.rows[0] });
   } catch (error) { next(error); }
 });

@@ -103,6 +103,18 @@ describe('role authorization', () => {
     expect(response.body.data.etapa_id).toBe(2);
   });
 
+  test('rejects an unknown stage without changing an opportunity', async () => {
+    verifyMock.mockReturnValue({ sub: 2, role: 'Ventas', empresaId: 1 });
+    queryMock.mockResolvedValueOnce({ rowCount: 0, rows: [] })
+      .mockResolvedValueOnce({ rowCount: 1, rows: [{ id: 4 }] });
+    const response = await request(createApp()).patch('/api/oportunidades/4/etapa')
+      .set('Authorization', 'Bearer valid-token').send({ etapaId: 999 });
+    expect(response.status).toBe(422);
+    expect(response.body.code).toBe('INVALID_STAGE');
+    expect(queryMock.mock.calls[0][0]).toContain('FROM etapas_comerciales e');
+    expect(queryMock.mock.calls[0][1]).toEqual([999, '4', 1]);
+  });
+
   test('does not create an opportunity with another company prospect', async () => {
     verifyMock.mockReturnValue({ sub: 2, role: 'Ventas', empresaId: 1, name: 'Ventas Demo' });
     queryMock.mockResolvedValue({ rowCount: 0, rows: [] });
