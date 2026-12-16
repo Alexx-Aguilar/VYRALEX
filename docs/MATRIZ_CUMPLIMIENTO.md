@@ -22,7 +22,7 @@
 | Ventas | Implementado parcialmente | Registro, validación USD/CRC y requisito de oportunidad ganada; la interfaz no usa tasa BCCR ficticia y deshabilita ventas USD sin consulta válida; falta prueba manual integral |
 | Customer Experience | Implementado parcialmente | RF-20/21: consultas, estado y opiniones persistidas, API con permisos y aislamiento por empresa; migración 11 aplicada localmente. Faltan recorrido manual autenticado y funciones adicionales del módulo |
 | BCCR | Implementado parcialmente | Servicio real, timeout y pruebas; requiere credenciales oficiales |
-| Ocho agentes IA | Implementado parcialmente | Ejecución, proveedores, historial y aprobación humana. Lectura/revisión filtradas por empresa; fallos y tiempos de espera del proveedor se registran con mensaje seguro. Faltan pruebas integrales de los ocho agentes mediante API y PostgreSQL. |
+| Ocho agentes IA | Implementado parcialmente | Ejecución, proveedores, historial y aprobación humana. Ahora pueden recibir, solo por elección explícita, métricas agregadas reales de su empresa según el agente; no se consultan nombres, correos, teléfonos ni textos libres. Las ocho consultas se verificaron contra PostgreSQL local. AG-05 se ejecutó desde la interfaz con contexto agregado, Ollama real y guardado como borrador. Falta repetir el recorrido completo con los otros siete agentes y sus roles. |
 | Proveedores IA cloud | Pendiente de validación real | Requiere claves Gemini, Groq y OpenRouter |
 | Ollama | Verificación parcial | AG-05 y AG-01 respondieron mediante el proveedor local con contextos de demostración; AG-01 tardó unos 82 s incluso con salida limitada. Los otros seis agentes no se han verificado con Ollama real. |
 | Three.js/R3F | Implementado | Core 3D y universo de agentes |
@@ -37,7 +37,8 @@
 
 ## Verificación actual
 
-- 9 suites y 88 pruebas aprobadas en el entorno local; incluyen creación e inicio de sesión con bcrypt real, aislamiento por empresa, protección del token de desarrollo, registro seguro de fallos de agentes y alertas de seguimiento. La mayoría de pruebas de rutas usan mocks y no sustituyen recorridos completos con PostgreSQL y n8n.
+- 9 suites y 90 pruebas aprobadas en el entorno local; incluyen creación e inicio de sesión con bcrypt real, aislamiento por empresa, protección del token de desarrollo, contexto empresarial optativo para IA y alertas de seguimiento. La mayoría de pruebas de rutas usan mocks y no sustituyen recorridos completos con PostgreSQL y n8n.
+- Las consultas agregadas de AG-01 a AG-08 respondieron contra PostgreSQL local. AG-05 pasó una prueba completa de navegador → API → Ollama → PostgreSQL con datos de demostración y quedó como borrador, sin aprobación ni envío externo.
 - El inicio de sesión de la cuenta nueva en el navegador sigue sin confirmarse. La cuenta está activa y su hash tiene el formato esperado; no se ha comprobado la contraseña elegida por la persona usuaria.
 - La API local protegida respondió para WF-02 y WF-03, pero devolvió cero oportunidades vencidas, cero actividad semanal y ningún destinatario de Gerencia. No se ha demostrado envío real de correos.
 - Helmet y CORS comprobados en la API local: la base responde y un origen no permitido no recibe permiso CORS. `npm audit --omit=dev` reporta 0 vulnerabilidades; el árbol completo mantiene 20 alertas moderadas en dependencias de desarrollo.

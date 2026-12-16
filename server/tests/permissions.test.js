@@ -455,6 +455,38 @@ describe('role authorization', () => {
     expect(queryMock).toHaveBeenCalledWith(expect.stringContaining('INSERT INTO ejecuciones_agentes_ia'), expect.any(Array));
   });
 
+  test('sends only opted-in, company-scoped aggregate metrics to an authorized agent', async () => {
+    verifyMock.mockReturnValue({ sub: 2, role: 'Ventas', empresaId: 7 });
+    queryMock.mockResolvedValueOnce({ rows: [{ oportunidades_total: 3, seguimientos_vencidos: 1, oportunidades_ganadas: 0 }] })
+      .mockResolvedValueOnce({ rows: [{ ventas_confirmadas: 0 }] })
+      .mockResolvedValueOnce({ rowCount: 1, rows: [{ id: 20, estado: 'borrador' }] });
+    runAgentProviderMock.mockResolvedValue({ provider: 'ollama', model: 'llama3.2', tokens: 12,
+      output: { summary: 'Revisar seguimiento' } });
+
+    const response = await request(createApp()).post('/api/agentes/AG-04/ejecutar')
+      .set('Authorization', 'Bearer valid-token')
+      .send({ input: 'Revisa el seguimiento comercial.', includeBusinessContext: true });
+
+    expect(response.status).toBe(201);
+    expect(queryMock.mock.calls[0][1]).toEqual([7]);
+    expect(queryMock.mock.calls[1][1]).toEqual([7]);
+    const providerInput = runAgentProviderMock.mock.calls[0][0].input;
+    expect(providerInput).toContain('seguimientos_vencidos');
+    expect(providerInput).not.toMatch(/email|telefono|nombre|comentario/i);
+    expect(queryMock.mock.calls[2][1][2]).toBe('Revisa el seguimiento comercial.');
+    expect(JSON.parse(queryMock.mock.calls[2][1][3]).businessContextUsed).toBe(true);
+  });
+
+  test('does not query business metrics for a forbidden agent', async () => {
+    verifyMock.mockReturnValue({ sub: 1, role: 'Administrador', empresaId: 7 });
+    const response = await request(createApp()).post('/api/agentes/AG-04/ejecutar')
+      .set('Authorization', 'Bearer valid-token')
+      .send({ input: 'Revisa el seguimiento comercial.', includeBusinessContext: true });
+    expect(response.status).toBe(403);
+    expect(queryMock).not.toHaveBeenCalled();
+    expect(runAgentProviderMock).not.toHaveBeenCalled();
+  });
+
   test('allows the execution owner to approve its own draft', async () => {
     verifyMock.mockReturnValue({ sub: 2, role: 'Ventas', empresaId: 1, name: 'Ventas Demo' });
     queryMock.mockResolvedValue({ rowCount: 1, rows: [{ id: 16, agente_codigo: 'AG-04', estado: 'aprobada' }] });

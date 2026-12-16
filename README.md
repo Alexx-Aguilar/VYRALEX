@@ -156,6 +156,8 @@ Proveedores compatibles:
 
 Para probar los ocho agentes localmente con Ollama, configura en `.env` `AI_PROVIDER_AG01` hasta `AI_PROVIDER_AG08` con valor `ollama`. Si usas valores distintos de los predeterminados, configura `OLLAMA_URL` y `OLLAMA_MODEL`; las variables `AI_PROVIDER_URL` y `AI_PROVIDER_MODEL` corresponden al proveedor genérico, no a Ollama. Con Ollama ejecutándose, entra al panel, abre **Intelligence Universe**, selecciona un agente autorizado y ejecuta un contexto de al menos 10 caracteres. La salida debe guardarse como `borrador` y luego puede aprobarse o descartarse.
 
+En la consola de cada agente puedes marcar **Incluir métricas agregadas reales de mi empresa**. La opción está apagada inicialmente y se reinicia al abrir otro agente. El backend consulta solo indicadores numéricos pertinentes al agente y filtrados por `empresa_id`; no selecciona nombres, correos, teléfonos ni comentarios. El texto que escribas libremente sí se envía al proveedor elegido, así que no incluyas información personal. La salida sigue siendo una propuesta que requiere revisión humana; las métricas agregadas no demuestran por sí solas causas, ROI ni resultados futuros.
+
 Las llamadas de IA tienen tiempo límite: 20 s para proveedores externos y 90 s para Ollama local. AG-01 y AG-05 respondieron en una prueba directa con Ollama y datos de demostración, pero aún falta verificar los ocho agentes mediante la API con sus respectivos roles y el historial en PostgreSQL. Una respuesta lenta puede indicar que el equipo necesita un modelo local más ligero; no implica que el flujo completo esté probado.
 
 ```powershell

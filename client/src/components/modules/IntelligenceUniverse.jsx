@@ -80,6 +80,7 @@ function OutputSections({ output }) {
       )}
       <small className="vx-muted-xs">
         Proveedor: {output.provider || 'IA configurada'} · Modelo: {output.model || 'local'}
+        {output.businessContextUsed ? ' · Métricas agregadas de VYRALEX incluidas' : ''}
       </small>
     </div>
   );
@@ -89,6 +90,7 @@ export default function IntelligenceUniverse({ role, subView = 'universo', onExe
   const [selected, setSelected] = useState(null);
   const [hoveredCode, setHoveredCode] = useState(null);
   const [input, setInput] = useState('');
+  const [includeBusinessContext, setIncludeBusinessContext] = useState(false);
   const [executions, setExecutions] = useState([]);
   const [executionsLoading, setExecutionsLoading] = useState(true);
   const [executing, setExecuting] = useState(false);
@@ -130,7 +132,7 @@ export default function IntelligenceUniverse({ role, subView = 'universo', onExe
     try {
       await apiRequest(`/agentes/${selected.code}/ejecutar`, {
         method: 'POST',
-        body: JSON.stringify({ input })
+        body: JSON.stringify({ input, includeBusinessContext })
       });
       setProgress(100);
       setInput('');
@@ -253,7 +255,7 @@ export default function IntelligenceUniverse({ role, subView = 'universo', onExe
                       <button
                         type="button"
                         className="vx-mini-open-btn"
-                        onClick={() => setSelected(agent)}
+                        onClick={() => { setSelected(agent); setIncludeBusinessContext(false); }}
                         aria-label={`${authorized ? 'Abrir' : 'Ver'} ${agent.name}`}
                       >
                         {authorized ? 'Abrir' : 'Ver'} agente
@@ -353,6 +355,17 @@ export default function IntelligenceUniverse({ role, subView = 'universo', onExe
                     onChange={(e) => setInput(e.target.value)}
                     placeholder={selected.samplePrompt}
                   />
+                  <label className="vx-field">
+                    <span>
+                      <input type="checkbox" checked={includeBusinessContext}
+                        onChange={(event) => setIncludeBusinessContext(event.target.checked)} />{' '}
+                      Incluir métricas agregadas reales de mi empresa
+                    </span>
+                    <small className="vx-muted-xs">
+                      Se enviarán solo cantidades e indicadores relacionados con este agente; nunca nombres,
+                      correos, teléfonos ni comentarios. Evita escribir datos personales en el contexto libre.
+                    </small>
+                  </label>
                   {executing && (
                     <div className="vx-progress-wrap" aria-label="Procesando con proveedor de IA">
                       <div className="vx-progress-bar" style={{ width: `${progress}%` }} />

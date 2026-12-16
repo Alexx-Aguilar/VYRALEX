@@ -3,6 +3,7 @@ import { authenticate } from '../middlewares/auth.js';
 import { query } from '../config/db.js';
 import { z } from 'zod';
 import { runAgentProvider, AiProviderConfigurationError } from '../services/aiProvider.js';
+import { getAgentBusinessContext } from '../services/agentBusinessContext.js';
 
 const router = Router();
 
@@ -45,13 +46,20 @@ router.post('/:code/ejecutar', async (req, res, next) => {
   const agent = agents.find((item) => item.code.toLowerCase() === req.params.code.toLowerCase());
   if (!agent) return res.status(404).json({ ok: false, code: 'AGENT_NOT_FOUND', message: 'Agente no encontrado' });
   if (!agent.roles.includes(req.user.role)) return res.status(403).json({ ok: false, code: 'FORBIDDEN', message: 'El rol no tiene acceso a este agente' });
-  const parsed = z.object({ input: z.string().trim().min(10).max(4000) }).safeParse(req.body);
+  const parsed = z.object({
+    input: z.string().trim().min(10).max(4000),
+    includeBusinessContext: z.boolean().optional().default(false)
+  }).strict().safeParse(req.body);
   if (!parsed.success) return res.status(422).json({ ok: false, code: 'VALIDATION_ERROR', message: 'Describe un contexto de al menos 10 caracteres' });
   try {
     const started = Date.now();
+    const businessContext = parsed.data.includeBusinessContext
+      ? await getAgentBusinessContext(agent.code, req.user.empresaId) : null;
+    const providerInput = businessContext
+      ? `${parsed.data.input}\n\n${businessContext}` : parsed.data.input;
     let providerResult;
     try {
-      providerResult = await runAgentProvider({ agent, input: parsed.data.input, user: req.user });
+      providerResult = await runAgentProvider({ agent, input: providerInput, user: req.user });
     } catch (error) {
       const failure = error instanceof AiProviderConfigurationError
         ? 'Proveedor de IA no configurado'
@@ -65,7 +73,7 @@ router.post('/:code/ejecutar', async (req, res, next) => {
       }
       return next(new Error(failure));
     }
-    const result = await query('INSERT INTO ejecuciones_agentes_ia (agente_codigo, usuario_id, entrada_resumida, salida_json, estado, duracion_ms, tokens) VALUES ($1,$2,$3,$4::jsonb,$5,$6,$7) RETURNING id, agente_codigo, entrada_resumida, salida_json, estado, duracion_ms, tokens, creado_en', [agent.code, req.user.sub, parsed.data.input, JSON.stringify({ ...providerResult.output, provider: providerResult.provider, model: providerResult.model }), 'borrador', Date.now() - started, providerResult.tokens]);
+    const result = await query('INSERT INTO ejecuciones_agentes_ia (agente_codigo, usuario_id, entrada_resumida, salida_json, estado, duracion_ms, tokens) VALUES ($1,$2,$3,$4::jsonb,$5,$6,$7) RETURNING id, agente_codigo, entrada_resumida, salida_json, estado, duracion_ms, tokens, creado_en', [agent.code, req.user.sub, parsed.data.input, JSON.stringify({ ...providerResult.output, provider: providerResult.provider, model: providerResult.model, businessContextUsed: Boolean(businessContext) }), 'borrador', Date.now() - started, providerResult.tokens]);
     res.status(201).json({ ok: true, data: result.rows[0] });
   } catch (error) {
     if (error instanceof AiProviderConfigurationError) return res.status(503).json({ ok: false, code: error.code, message: error.message });
