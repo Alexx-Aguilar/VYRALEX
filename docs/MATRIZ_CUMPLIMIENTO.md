@@ -29,7 +29,7 @@
 | Diseño transversal | Mejorado, pendiente de auditoría completa | Paleta obsidiana/violeta/azul/turquesa, superficies y espaciado unificados; falta revisar cada módulo autenticado a varios anchos |
 | Core 3D y Showcase | Verificado visualmente | Canvas WebGL, escultura, anillos y pedestal visibles en landing y Showcase locales; hay fallback accesible |
 | Ocho esculturas 3D | Implementadas en código, pendiente de verificación visual | AG-01..08 tienen geometrías propias y vistas del universo; falta comprobar su render en navegador con sesión autorizada |
-| Automatizaciones n8n | Parcial | Tres workflows importados localmente; WF-02/WF-03 ejecutaron consulta y preparación en n8n, con resultados vacíos reales. WF-01 aún da 403 en la entrada. Falta SMTP, destinatarios/datos de prueba, pruebas de envío y manejo de fallo. No publicados. |
+| Automatizaciones n8n | Parcial | Tres workflows importados localmente; WF-02/WF-03 ejecutaron consulta y preparación en n8n, con resultados vacíos reales. Los JSON de WF-02/WF-03 ahora incluyen ramas para registrar `fallida` si el nodo de correo falla; las pruebas validan su estructura, no la entrega. WF-01 aún da 403 en la entrada. Faltan SMTP, destinatarios/datos de prueba, reimportar o actualizar los flujos, pruebas reales de éxito y fallo. No publicados. |
 | Recuperación de contraseña | Parcial | Código backend/frontend y migración 08; sin canal configurado no se crea token. Webhook con límite de 10 s; falta proveedor de correo real y prueba de entrega. |
 | Consentimiento y Ley 8968 | Parcial | Registro de consentimientos y solicitudes; falta revisión legal de textos y proceso final |
 | Eliminación/anonimización de cuenta | Pendiente | Requiere reglas de retención y confirmación de identidad |
