@@ -88,6 +88,29 @@ describe('authentication endpoint', () => {
     }
   });
 
+  test('never exposes a development reset token in production mode', async () => {
+    const previousMode = process.env.NODE_ENV;
+    const previousDevMode = process.env.PASSWORD_RESET_DEV_MODE;
+    const previousWebhook = process.env.PASSWORD_RESET_WEBHOOK_URL;
+    process.env.NODE_ENV = 'production';
+    process.env.PASSWORD_RESET_DEV_MODE = 'true';
+    delete process.env.PASSWORD_RESET_WEBHOOK_URL;
+    try {
+      const response = await request(createApp()).post('/api/auth/password-reset/request')
+        .send({ email: 'demo@example.com' });
+      expect(response.status).toBe(403);
+      expect(response.body.developmentToken).toBeUndefined();
+      expect(queryMock).not.toHaveBeenCalled();
+    } finally {
+      if (previousMode === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = previousMode;
+      if (previousDevMode === undefined) delete process.env.PASSWORD_RESET_DEV_MODE;
+      else process.env.PASSWORD_RESET_DEV_MODE = previousDevMode;
+      if (previousWebhook === undefined) delete process.env.PASSWORD_RESET_WEBHOOK_URL;
+      else process.env.PASSWORD_RESET_WEBHOOK_URL = previousWebhook;
+    }
+  });
+
   test('returns a JWT for valid credentials', async () => {
     queryMock
       .mockResolvedValueOnce({ rows: [{ id: 1, nombre: 'Demo', email: 'demo@example.com', password_hash: 'hash', empresa_id: 1, rol: 'Administrador' }] })

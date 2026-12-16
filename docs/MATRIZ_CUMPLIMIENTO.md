@@ -30,14 +30,14 @@
 | Core 3D y Showcase | Verificado visualmente | Canvas WebGL, escultura, anillos y pedestal visibles en landing y Showcase locales; hay fallback accesible |
 | Ocho esculturas 3D | Implementadas en código, pendiente de verificación visual | AG-01..08 tienen geometrías propias y vistas del universo; falta comprobar su render en navegador con sesión autorizada |
 | Automatizaciones n8n | Parcial | Tres workflows importados localmente; WF-02/WF-03 ejecutaron consulta y preparación en n8n, con resultados vacíos reales. Los JSON de WF-02/WF-03 ahora incluyen ramas para registrar `fallida` si el nodo de correo falla; las pruebas validan su estructura, no la entrega. WF-01 aún da 403 en la entrada. Faltan SMTP, destinatarios/datos de prueba, reimportar o actualizar los flujos, pruebas reales de éxito y fallo. No publicados. |
-| Recuperación de contraseña | Parcial | Código backend/frontend y migración 08; el mínimo de nueva contraseña coincide con el de creación (12 caracteres). Modo de desarrollo local configurado, pero falta proveedor de correo real y prueba de entrega. No usar el modo de desarrollo en producción. |
+| Recuperación de contraseña | Parcial | Código backend/frontend y migración 08; el mínimo de nueva contraseña coincide con el de creación (12 caracteres). El token del modo de desarrollo solo se entrega por loopback y nunca en producción. Falta proveedor de correo real y prueba de entrega. |
 | Consentimiento y Ley 8968 | Parcial | Registro de consentimientos y solicitudes; falta revisión legal de textos y proceso final |
 | Eliminación/anonimización de cuenta | Pendiente | Requiere reglas de retención y confirmación de identidad |
 | Skill oficial del profesor | No disponible | No se encontró dentro del repositorio ni en el entorno |
 
 ## Verificación actual
 
-- 9 suites y 87 pruebas aprobadas en el entorno local; incluyen creación e inicio de sesión con bcrypt real, aislamiento por empresa, registro seguro de fallos de agentes y alertas de seguimiento. La mayoría de pruebas de rutas usan mocks y no sustituyen recorridos completos con PostgreSQL y n8n.
+- 9 suites y 88 pruebas aprobadas en el entorno local; incluyen creación e inicio de sesión con bcrypt real, aislamiento por empresa, protección del token de desarrollo, registro seguro de fallos de agentes y alertas de seguimiento. La mayoría de pruebas de rutas usan mocks y no sustituyen recorridos completos con PostgreSQL y n8n.
 - El inicio de sesión de la cuenta nueva en el navegador sigue sin confirmarse. La cuenta está activa y su hash tiene el formato esperado; no se ha comprobado la contraseña elegida por la persona usuaria.
 - La API local protegida respondió para WF-02 y WF-03, pero devolvió cero oportunidades vencidas, cero actividad semanal y ningún destinatario de Gerencia. No se ha demostrado envío real de correos.
 - Helmet y CORS comprobados en la API local: la base responde y un origen no permitido no recibe permiso CORS. `npm audit --omit=dev` reporta 0 vulnerabilidades; el árbol completo mantiene 20 alertas moderadas en dependencias de desarrollo.

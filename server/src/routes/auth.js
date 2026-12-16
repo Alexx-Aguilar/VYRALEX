@@ -19,6 +19,12 @@ const resetConfirmSchema = z.object({ token: z.string().min(32), password: z.str
 
 router.post('/password-reset/request', async (req, res, next) => {
   try {
+    if (process.env.PASSWORD_RESET_DEV_MODE === 'true' && !process.env.PASSWORD_RESET_WEBHOOK_URL) {
+      const loopback = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.ip);
+      if (process.env.NODE_ENV === 'production' || !loopback) {
+        return res.status(403).json({ ok: false, code: 'DEV_RESET_LOCAL_ONLY', message: 'La recuperación de desarrollo solo está disponible localmente' });
+      }
+    }
     const parsed = resetRequestSchema.safeParse(req.body);
     if (!parsed.success) return res.status(422).json({ ok: false, code: 'VALIDATION_ERROR', message: 'Correo inválido' });
     const result = await createPasswordReset(parsed.data.email);
