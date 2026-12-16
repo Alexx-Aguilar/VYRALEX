@@ -17,6 +17,8 @@ const agentInstructions = {
 };
 
 const defaultRouting = { 'AG-01': 'gemini', 'AG-02': 'groq', 'AG-03': 'openrouter', 'AG-04': 'groq', 'AG-05': 'ollama', 'AG-06': 'gemini', 'AG-07': 'openrouter', 'AG-08': 'ollama' };
+const CLOUD_TIMEOUT_MS = 20000;
+const OLLAMA_TIMEOUT_MS = 90000;
 
 function providerConfig(provider) {
   if (provider === 'ollama') return { provider, endpoint: process.env.OLLAMA_URL || 'http://localhost:11434/v1/chat/completions', key: process.env.OLLAMA_API_KEY || '', model: process.env.OLLAMA_MODEL || 'llama3.2', format: 'openai-chat' };
@@ -37,7 +39,7 @@ function normalizeOutput(content, agent) {
 function buildPrompt(agent, input) { return `${agentInstructions[agent.code]} Responde en español. Devuelve JSON con las propiedades summary, recommendations, risks y draft. No inventes datos que no estén en el contexto.\n\nContexto:\n${input}`; }
 
 async function callGemini(config, prompt) {
-  const response = await fetch(`${config.endpoint}/${config.model}:generateContent?key=${encodeURIComponent(config.key)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2, responseMimeType: 'application/json' } }) });
+  const response = await fetch(`${config.endpoint}/${config.model}:generateContent?key=${encodeURIComponent(config.key)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2, responseMimeType: 'application/json' } }), signal: AbortSignal.timeout(CLOUD_TIMEOUT_MS) });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(`Gemini respondió con HTTP ${response.status}`);
   return { body, content: body.candidates?.[0]?.content?.parts?.map((part) => part.text || '').join('') };
@@ -61,8 +63,11 @@ export async function runAgentProvider({ agent, input, user }) {
   if (config.key) headers.Authorization = `Bearer ${config.key}`;
   const requestBody = config.format === 'generic'
     ? { agent: agent.code, input, user: { id: user.sub, role: user.role }, instructions: buildPrompt(agent, input) }
-    : { model: config.model, temperature: 0.2, messages: [{ role: 'system', content: agentInstructions[agent.code] }, { role: 'user', content: buildPrompt(agent, input) }] };
-  const response = await fetch(config.endpoint, { method: 'POST', headers, body: JSON.stringify(requestBody) });
+    : { model: config.model, temperature: 0.2,
+      ...(config.provider === 'ollama' ? { max_tokens: 512 } : {}),
+      messages: [{ role: 'system', content: agentInstructions[agent.code] }, { role: 'user', content: buildPrompt(agent, input) }] };
+  const timeout = config.provider === 'ollama' ? OLLAMA_TIMEOUT_MS : CLOUD_TIMEOUT_MS;
+  const response = await fetch(config.endpoint, { method: 'POST', headers, body: JSON.stringify(requestBody), signal: AbortSignal.timeout(timeout) });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(`${provider} respondió con HTTP ${response.status}`);
   const content = config.format === 'generic' ? body.output ?? body.result ?? body : body.choices?.[0]?.message?.content;

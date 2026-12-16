@@ -555,4 +555,21 @@ describe('role authorization', () => {
     expect(queryMock.mock.calls[0][0]).toContain("'Solicitud fallida; contenido no almacenado'");
     expect(queryMock.mock.calls[0][1]).toEqual(['AG-01', 1, expect.any(Number), 'Error del proveedor de IA']);
   });
+
+  test('records an AI timeout with a safe message', async () => {
+    verifyMock.mockReturnValue({ sub: 1, role: 'Marketing', empresaId: 1 });
+    runAgentProviderMock.mockRejectedValue(new DOMException('upstream details', 'TimeoutError'));
+    queryMock.mockResolvedValue({ rowCount: 1, rows: [{ id: 32 }] });
+    const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const response = await request(createApp()).post('/api/agentes/AG-01/ejecutar')
+        .set('Authorization', 'Bearer valid-token')
+        .send({ input: 'Contexto comercial privado de prueba.' });
+      expect(response.status).toBe(500);
+      expect(queryMock.mock.calls[0][1]).toEqual(['AG-01', 1, expect.any(Number), 'Tiempo de espera agotado']);
+      expect(queryMock.mock.calls[0][0]).toContain("'Solicitud fallida; contenido no almacenado'");
+    } finally {
+      log.mockRestore();
+    }
+  });
 });

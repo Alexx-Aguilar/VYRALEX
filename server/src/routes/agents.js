@@ -55,7 +55,7 @@ router.post('/:code/ejecutar', async (req, res, next) => {
     } catch (error) {
       const failure = error instanceof AiProviderConfigurationError
         ? 'Proveedor de IA no configurado'
-        : error?.name === 'AbortError' ? 'Tiempo de espera agotado' : 'Error del proveedor de IA';
+        : ['AbortError', 'TimeoutError'].includes(error?.name) ? 'Tiempo de espera agotado' : 'Error del proveedor de IA';
       await query(`INSERT INTO ejecuciones_agentes_ia
         (agente_codigo, usuario_id, entrada_resumida, estado, duracion_ms, error_mensaje)
         VALUES ($1, $2, 'Solicitud fallida; contenido no almacenado', 'error', $3, $4)

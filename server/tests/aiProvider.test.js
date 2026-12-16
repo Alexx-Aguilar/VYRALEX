@@ -27,6 +27,7 @@ describe('AI provider integration', () => {
     global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ choices: [{ message: { content: '{"summary":"Seguimiento recomendado","recommendations":["Llamar hoy"],"risks":[]}' } }], usage: { total_tokens: 42 } }) });
     const result = await runAgentProvider({ agent, input: 'La oportunidad no responde desde hace siete días.', user });
     expect(global.fetch).toHaveBeenCalledWith('https://provider.test/v1/chat/completions', expect.objectContaining({ method: 'POST', headers: expect.objectContaining({ Authorization: 'Bearer test-only' }) }));
+    expect(global.fetch.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
     expect(result.output.agent).toBe('AG-04');
     expect(result.output.summary).toBe('Seguimiento recomendado');
     expect(result.tokens).toBe(42);
@@ -49,5 +50,8 @@ describe('AI provider integration', () => {
     expect(results.map((result) => result.provider)).toEqual(expectedProviders);
     expect(global.fetch).toHaveBeenCalledTimes(8);
     expect(results.every((result) => result.output.summary)).toBe(true);
+    const ollamaCalls = global.fetch.mock.calls.filter(([url]) => url.includes('localhost:11434'));
+    expect(ollamaCalls).toHaveLength(2);
+    for (const [, options] of ollamaCalls) expect(JSON.parse(options.body).max_tokens).toBe(512);
   });
 });
