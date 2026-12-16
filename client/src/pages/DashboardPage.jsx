@@ -38,6 +38,11 @@ export default function DashboardPage() {
   const [notificationError, setNotificationError] = useState('');
 
   useEffect(() => {
+    const destination = requestedModule === 'inicio' && HOME_DESTINATIONS[requestedView];
+    if (destination) setSearchParams({ modulo: destination[0], vista: destination[1] }, { replace: true });
+  }, [requestedModule, requestedView, setSearchParams]);
+
+  useEffect(() => {
     if (!token) {
       navigate('/login');
       return;
