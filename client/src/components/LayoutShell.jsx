@@ -9,13 +9,7 @@ export const MODULE_SIDEBAR_CONFIG = {
     title: 'Growth Command Center',
     subtitle: 'Centro de crecimiento empresarial',
     items: [
-      { key: 'resumen', label: 'Resumen ejecutivo' },
-      { key: 'ingresos', label: 'Ingresos y ventas' },
-      { key: 'campanas-resumen', label: 'Campañas' },
-      { key: 'prospectos-resumen', label: 'Prospectos' },
-      { key: 'agentes-resumen', label: 'Agentes IA' },
-      { key: 'automatizaciones-resumen', label: 'Automatizaciones' },
-      { key: 'reportes-resumen', label: 'Reportes' }
+      { key: 'resumen', label: 'Resumen ejecutivo' }
     ]
   },
   crm: {

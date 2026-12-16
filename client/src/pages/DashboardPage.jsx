@@ -12,15 +12,6 @@ import LivingAnalytics from '../components/modules/LivingAnalytics.jsx';
 import ControlGovernance from '../components/modules/ControlGovernance.jsx';
 import { VyralexEmblem } from '../components/VyralexLogo.jsx';
 
-const HOME_DESTINATIONS = {
-  ingresos: ['crm', 'ventas'],
-  'campanas-resumen': ['creativo', 'campanas'],
-  'prospectos-resumen': ['crm', 'prospectos'],
-  'agentes-resumen': ['ia', 'universo'],
-  'automatizaciones-resumen': ['automatizaciones', 'flujos'],
-  'reportes-resumen': ['reportes', 'comerciales']
-};
-
 export default function DashboardPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -36,11 +27,6 @@ export default function DashboardPage() {
   const [pendingApprovals, setPendingApprovals] = useState(0);
   const [notifications, setNotifications] = useState([]);
   const [notificationError, setNotificationError] = useState('');
-
-  useEffect(() => {
-    const destination = requestedModule === 'inicio' && HOME_DESTINATIONS[requestedView];
-    if (destination) setSearchParams({ modulo: destination[0], vista: destination[1] }, { replace: true });
-  }, [requestedModule, requestedView, setSearchParams]);
 
   useEffect(() => {
     if (!token) {
@@ -88,12 +74,7 @@ export default function DashboardPage() {
   }
 
   function handleSelectSubView(subView) {
-    const destination = activeModule === 'inicio' && HOME_DESTINATIONS[subView];
-    if (destination) {
-      handleSelectModule(...destination);
-    } else {
-      handleSelectModule(activeModule, subView);
-    }
+    handleSelectModule(activeModule, subView);
   }
 
   async function handleLogout() {

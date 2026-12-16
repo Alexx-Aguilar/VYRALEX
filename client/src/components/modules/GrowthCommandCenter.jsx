@@ -121,6 +121,9 @@ export default function GrowthCommandCenter({
           <div className="vx-kpi-foot">
             <span className="vx-kpi-sub">{salesError || `${periodSales.length} venta(s) · ≈ ${formatUSD(displayRevenue, bccrRate)}`}</span>
           </div>
+          <button type="button" className="vx-link-btn" onClick={() => onNavigateModule('crm', 'ventas')}>
+            Gestionar ventas en CRM <ArrowUpRight size={14} />
+          </button>
         </article>
 
         <article className="vx-glass-card vx-kpi-card">
@@ -143,6 +146,9 @@ export default function GrowthCommandCenter({
           <div className="vx-kpi-foot">
             <span className="vx-kpi-sub">Multicanal</span>
           </div>
+          <button type="button" className="vx-link-btn" onClick={() => onNavigateModule('creativo', 'campanas')}>
+            Gestionar campañas en Creativo <ArrowUpRight size={14} />
+          </button>
         </article>
 
         <article className="vx-glass-card vx-kpi-card">
