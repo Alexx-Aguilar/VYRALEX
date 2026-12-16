@@ -43,7 +43,7 @@ export default function LoginPage() {
       const response = await fetch(`${API_URL}/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form)
+        body: JSON.stringify({ ...form, email: form.email.trim() })
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.message || 'No se pudo iniciar sesión');

@@ -39,6 +39,13 @@ describe('authentication endpoint', () => {
     expect(queryMock).not.toHaveBeenCalled();
   });
 
+  test('password reset enforces the same 12-character minimum as account creation', async () => {
+    const response = await request(createApp()).post('/api/auth/password-reset/confirm')
+      .send({ token: 'a'.repeat(64), password: '12345678901' });
+    expect(response.status).toBe(422);
+    expect(queryMock).not.toHaveBeenCalled();
+  });
+
   test('does not create a reset token without a delivery channel', async () => {
     const previousWebhook = process.env.PASSWORD_RESET_WEBHOOK_URL;
     const previousDevMode = process.env.PASSWORD_RESET_DEV_MODE;

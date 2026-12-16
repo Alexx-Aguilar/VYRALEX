@@ -121,8 +121,8 @@ export default function PasswordReset() {
               <input
                 type="password"
                 required
-                minLength={8}
-                placeholder="Mínimo 8 caracteres"
+                minLength={12}
+                placeholder="Mínimo 12 caracteres"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
               />

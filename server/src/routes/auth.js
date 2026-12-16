@@ -11,11 +11,11 @@ import { confirmPasswordReset, createPasswordReset, PasswordResetConfigurationEr
 
 const router = Router();
 const loginSchema = z.object({
-  email: z.string().email(),
+  email: z.string().trim().email(),
   password: z.string().min(8)
 });
 const resetRequestSchema = z.object({ email: z.string().email() });
-const resetConfirmSchema = z.object({ token: z.string().min(32), password: z.string().min(8).max(128) });
+const resetConfirmSchema = z.object({ token: z.string().min(32), password: z.string().min(12).max(128) });
 
 router.post('/password-reset/request', async (req, res, next) => {
   try {
